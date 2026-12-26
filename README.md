@@ -355,3 +355,7 @@ the reference for that measurement.
 Dev-split citation F1 (MiniCheck φ): joint 0.665, post-hoc 0.525, gap +0.140 [0.075, 0.207].
 This is a pre-annotation result on 100 questions; the paper's claim rests on the test split with
 human labels.
+
+## License
+
+[MIT](LICENSE).
