@@ -1,5 +1,8 @@
 # W6 pilot claim selection — declared 2026-08-23
 
+> **Superseded 2026-12-27 (ADR-0023):** annotation restarted with a new order. The pilot is now question 1
+> of order `7d4481042b70` (7 claims).
+
 **Selection rule used:** the literal head of the shared seeded question order
 already embedded in the shipped forms (`order_hash 42a52170009b`,
 `ANNOTATION_SEED 20260907`) — not a hand-picked set from elsewhere in the batch.

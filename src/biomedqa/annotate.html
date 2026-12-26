@@ -2,561 +2,849 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Claim attribution annotation</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Claim labelling</title>
 <style>
-  /* Every colour is a token so the dark scheme below is a palette swap, nothing else. */
+  /* Read for hours at a time, so: soft contrast at the edges, full contrast on the words that are
+     being judged, one accent, and no colour on the four labels. A green SUPPORTED and a red
+     CONTRADICTED would tell the annotator which answer is "good". */
   :root {
     color-scheme: light;
-    --bg: #ffffff; --panel: #f6f7f9; --soft: #fafafa;
-    --line: #d8d8d8; --ink: #1a1a1a; --dim: #666;
-    --hl: #ffe9a8; --ok: #2f7a34; --pick: #eef3ff; --pickline: #4a76d8;
+    --bg: oklch(0.962 0.006 165); --pane: oklch(0.985 0.004 165); --sunk: oklch(0.935 0.008 165);
+    --line: oklch(0.865 0.011 165); --ink: oklch(0.265 0.014 175); --soft: oklch(0.435 0.014 175);
+    --mark: oklch(0.905 0.085 92); --mark-quiet: oklch(0.935 0.028 92);
+    --accent: oklch(0.435 0.072 185); --accent-ink: oklch(0.985 0.005 185);
+    --pick: oklch(0.915 0.030 185); --warn: oklch(0.47 0.11 45);
+    --lift: 0 1px 2px oklch(0.3 0.02 175 / .06), 0 6px 20px oklch(0.3 0.02 175 / .06);
   }
-  /* Follows the operating system. The form is read for ten to sixteen hours; a white page is
-     not a neutral default at night, and a toggle would be one more piece of state to save. */
-  @media (prefers-color-scheme: dark) {
-    :root {
-      color-scheme: dark;
-      --bg: #15171b; --panel: #1e2127; --soft: #1b1e23;
-      --line: #3a3f47; --ink: #e4e6ea; --dim: #9aa2ad;
-      --hl: #6d5312; --ok: #5aa860; --pick: #22304d; --pickline: #6f95e6;
-    }
+  :root[data-theme="warm"] {
+    --bg: oklch(0.935 0.022 82); --pane: oklch(0.96 0.018 84); --sunk: oklch(0.905 0.026 80);
+    --line: oklch(0.835 0.030 78); --ink: oklch(0.29 0.024 60); --soft: oklch(0.435 0.026 62);
+    --mark: oklch(0.875 0.095 88); --mark-quiet: oklch(0.905 0.045 86);
+    --accent: oklch(0.43 0.068 60); --accent-ink: oklch(0.975 0.012 84);
+    --pick: oklch(0.885 0.040 78);
+  }
+  :root[data-theme="dark"] {
+    color-scheme: dark;
+    --bg: oklch(0.205 0.008 185); --pane: oklch(0.238 0.009 185); --sunk: oklch(0.275 0.011 185);
+    --line: oklch(0.345 0.013 185); --ink: oklch(0.885 0.010 165); --soft: oklch(0.715 0.012 170);
+    --mark: oklch(0.415 0.066 88); --mark-quiet: oklch(0.315 0.028 88);
+    --accent: oklch(0.755 0.075 185); --accent-ink: oklch(0.205 0.015 185);
+    --pick: oklch(0.335 0.032 185); --warn: oklch(0.79 0.10 65);
+    --lift: 0 1px 2px oklch(0 0 0 / .25), 0 6px 20px oklch(0 0 0 / .22);
   }
   * { box-sizing: border-box; }
-  body { margin: 0; font: 16px/1.55 -apple-system, Segoe UI, Roboto, sans-serif;
-         color: var(--ink); background: var(--bg); }
-  header { position: sticky; top: 0; background: var(--bg); border-bottom: 1px solid var(--line);
-           padding: 10px 20px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
-  header b { font-size: 15px; }
-  header .grow { flex: 1; }
-  .meta { color: var(--dim); font-size: 13px; }
-  main { max-width: 900px; margin: 0 auto; padding: 20px 20px 120px; }
-  h1 { font-size: 20px; margin: 0 0 4px; }
-  .question { background: var(--panel); border: 1px solid var(--line); border-radius: 6px;
-              padding: 14px 16px; margin-bottom: 22px; }
-  .claim { border: 1px solid var(--line); border-radius: 6px; padding: 16px; margin-bottom: 18px; }
-  .claim.done { border-color: var(--ok); }
-  .claimtext { font-size: 17px; font-weight: 600; margin-bottom: 12px; }
-  .passage { background: var(--soft); border-left: 3px solid var(--line); padding: 10px 12px;
-             margin: 8px 0; color: var(--dim); font-size: 15px; white-space: pre-wrap; }
-  .passage mark { background: var(--hl); color: var(--ink); }
-  .opts { display: flex; gap: 6px; flex-wrap: wrap; margin: 8px 0 4px; }
-  .opts label { border: 1px solid var(--line); border-radius: 4px; padding: 5px 10px;
-                cursor: pointer; font-size: 14px; user-select: none; }
-  .opts input { margin-right: 6px; }
-  .opts label:has(input:checked) { background: var(--pick); border-color: var(--pickline);
-                                   font-weight: 600; }
-  .sub { font-size: 13px; color: var(--dim); text-transform: uppercase; letter-spacing: .04em;
-         margin-top: 14px; }
-  textarea { width: 100%; min-height: 46px; border: 1px solid var(--line); border-radius: 4px;
-             padding: 6px 8px; font: inherit; font-size: 14px; margin-top: 8px;
-             background: var(--soft); color: var(--ink); }
-  button { font: inherit; padding: 8px 16px; border: 1px solid var(--line); border-radius: 5px;
-           background: var(--bg); color: var(--ink); cursor: pointer; }
-  button.primary { background: var(--ink); color: var(--bg); border-color: var(--ink); }
-  button:disabled { opacity: .4; cursor: not-allowed; }
-  nav { display: flex; gap: 10px; align-items: center; margin-top: 24px; }
-  details { margin-bottom: 20px; font-size: 15px; }
-  summary { cursor: pointer; font-weight: 600; }
-  table { border-collapse: collapse; margin: 10px 0; font-size: 14px; }
-  td, th { border: 1px solid var(--line); padding: 5px 9px; text-align: left; }
-  #restorepanel { max-width: 900px; margin: 0 auto; padding: 20px; }
-  .cand { display: block; width: 100%; text-align: left; margin: 8px 0; }
-  .cand .meta { display: block; }
+  [hidden] { display: none !important; }
+  html { font-size: 16px; scrollbar-color: var(--line) transparent; }
+  body {
+    margin: 0; min-height: 100vh; background: var(--bg); color: var(--ink);
+    font: 400 1rem/1.5 Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    caret-color: var(--accent);
+  }
+  ::selection { background: var(--accent); color: var(--accent-ink); }
+  :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+  h1, h2, h3, p { margin: 0; }
+  button, select, input, textarea { font: inherit; color: inherit; }
+  button { cursor: pointer; }
+  button:disabled { cursor: default; opacity: .5; }
+
+  .btn { background: transparent; border: 1px solid var(--line); border-radius: 7px;
+         padding: .5rem .875rem; transition: background-color .15s, border-color .15s; }
+  .btn:hover:not(:disabled) { background: var(--sunk); }
+  .btn:active:not(:disabled) { border-color: var(--soft); }
+  .btn.main { background: var(--accent); border-color: var(--accent); color: var(--accent-ink); font-weight: 550; }
+  .btn.main:hover:not(:disabled) { background: color-mix(in oklch, var(--accent) 88%, var(--ink)); }
+  .btn.bare { border-color: transparent; color: var(--soft); padding: .375rem .625rem; }
+  .btn.bare:hover { color: var(--ink); }
+  kbd { font: inherit; font-size: .75rem; min-width: 1.375rem; padding: .0625rem .375rem; text-align: center;
+        border: 1px solid var(--line); border-radius: 5px; color: var(--soft); background: var(--pane); }
+  .btn kbd { margin-left: .5rem; }
+  .btn.main kbd { background: transparent; color: inherit; border-color: color-mix(in oklch, currentColor 45%, transparent); }
+
+  /* ---- start ---- */
+  #start { max-width: 43rem; margin: 0 auto; padding: 14vh 1.5rem 4rem; }
+  #start h1 { font-size: 1.75rem; font-weight: 600; letter-spacing: -.015em; }
+  #start > p { color: var(--soft); margin-top: .5rem; max-width: 60ch; }
+  #people { margin: 2.25rem 0 0; padding: 0; list-style: none; border-top: 1px solid var(--line); }
+  #people li { display: grid; grid-template-columns: 1fr 11rem auto; gap: 1rem; align-items: center;
+               padding: 1rem 0; border-bottom: 1px solid var(--line); }
+  #people input { width: 100%; background: var(--pane); border: 1px solid var(--line); border-radius: 7px;
+                  padding: .5rem .75rem; font-weight: 550; }
+  #people input::placeholder { color: var(--soft); font-weight: 400; opacity: 1; }
+  #people .count { color: var(--soft); font-size: .9375rem; }
+  #people .btn { min-width: 6.5rem; }
+  .backup { display: flex; align-items: center; gap: 1rem; margin-top: 1.75rem; flex-wrap: wrap; }
+  .backup p { color: var(--soft); font-size: .9375rem; flex: 1 1 18rem; }
+
+  /* ---- top bar ---- */
+  #bar { position: sticky; top: 0; z-index: 5; background: var(--bg); }
+  .barrow { max-width: 84rem; margin: 0 auto; padding: .625rem 2rem; display: flex; align-items: center; gap: .75rem; }
+  #jump { appearance: none; background: transparent; border: 1px solid transparent; border-radius: 7px;
+          padding: .375rem .625rem; margin-left: -.625rem; font-weight: 550; cursor: pointer; }
+  #jump:hover { background: var(--sunk); }
+  #jump option { background: var(--pane); color: var(--ink); }
+  #who, #saved, #sync { color: var(--soft); }
+  #saved.bad { color: var(--warn); font-weight: 600; }
+  .grow { flex: 1; }
+  #track { height: 2px; background: var(--line); }
+  #track i { display: block; height: 100%; background: var(--accent); transform: scaleX(0); transform-origin: left; transition: transform .25s ease-out; }
+  #menu { position: fixed; inset: auto; margin: 0; width: 20rem; padding: .5rem; color: var(--ink);
+          background: var(--pane); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--lift); }
+  #menu .row { display: flex; align-items: center; justify-content: space-between; padding: .375rem .625rem; gap: .5rem; font-size: .9375rem; }
+  #menu .item { display: block; width: 100%; text-align: left; background: none; border: 0; border-radius: 6px; padding: .5rem .625rem; font-size: .9375rem; }
+  #menu .item:hover { background: var(--sunk); }
+  #menu hr { border: 0; border-top: 1px solid var(--line); margin: .5rem .625rem; }
+  .seg { display: inline-flex; flex: none; border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+  .seg button { background: none; border: 0; padding: .25rem .5625rem; font-size: .8125rem; }
+  .seg button + button { border-left: 1px solid var(--line); }
+  .seg button[aria-pressed="true"] { background: var(--pick); font-weight: 600; }
+  .seg button:focus-visible { outline-offset: -2px; }
+
+  /* ---- work ---- */
+  #work { max-width: 84rem; margin: 0 auto; padding: 1.75rem 2rem 5rem; display: grid;
+          grid-template-columns: minmax(0, 1fr) 23.5rem; gap: 3.5rem; align-items: start; }
+  #read { max-width: calc(44rem * var(--zoom, 1)); width: 100%; justify-self: center; }
+  #question { color: var(--soft); font-size: calc(1rem * var(--zoom, 1)); line-height: 1.5; text-wrap: pretty; }
+  #claims { display: flex; flex-wrap: wrap; gap: .25rem; margin: .875rem 0 0 -.375rem; padding: 0; list-style: none; }
+  #claims button { min-width: 1.875rem; height: 1.875rem; padding: 0 .375rem; border: 1px solid transparent; border-radius: 6px;
+                   background: none; font-size: .8125rem; color: var(--soft); }
+  #claims button:hover { background: var(--sunk); }
+  #claims button.done { background: var(--pick); color: var(--ink); }
+  #claims button[aria-current="true"] { border-color: var(--accent); color: var(--ink); font-weight: 650; }
+  #claimbox { position: sticky; top: 3.25rem; z-index: 2; background: var(--bg); padding: 1.125rem 0 1.25rem; }
+  #claimbox h1 { font-size: calc(1.4375rem * var(--zoom, 1)); line-height: 1.38; font-weight: 600;
+                 letter-spacing: -.011em; text-wrap: pretty; overflow-wrap: break-word; }
+  .evidence { background: var(--pane); border: 1px solid var(--line); border-radius: 10px;
+              padding: 1.375rem 1.75rem 1.625rem; margin-bottom: 1rem; scroll-margin: 11rem 0 2rem; }
+  .evidence h2 { font-size: .875rem; font-weight: 550; color: var(--soft); margin-bottom: .625rem; }
+  .evidence p { font-size: calc(1.0625rem * var(--zoom, 1)); line-height: 1.75; color: var(--soft);
+                white-space: pre-wrap; overflow-wrap: break-word; max-width: 68ch; }
+  .evidence mark { background: var(--mark-quiet); color: var(--ink); padding: .125em .0625em; border-radius: 2px;
+                   box-decoration-break: clone; -webkit-box-decoration-break: clone; transition: background-color .2s; }
+  .evidence.on { border-color: color-mix(in oklch, var(--accent) 45%, var(--line)); }
+  .evidence.on h2 { color: var(--ink); }
+  .evidence.on mark { background: var(--mark); }
+
+  #decide { position: sticky; top: 4.75rem; max-height: calc(100vh - 6rem); overflow-y: auto; padding: 2px; margin: -2px; }
+  .step { border-bottom: 1px solid var(--line); }
+  .step > button.sum { display: flex; width: 100%; gap: .75rem; justify-content: space-between; align-items: baseline;
+                       background: none; border: 0; padding: .75rem 0; text-align: left; font-size: .9375rem; color: var(--soft); }
+  .step > button.sum:hover { color: var(--ink); }
+  .step > button.sum b { font-weight: 600; color: var(--ink); font-size: .875rem; white-space: nowrap; }
+  .step.on { padding: 1rem 0 1.125rem; }
+  .step h2 { font-size: 1.0625rem; font-weight: 600; line-height: 1.35; }
+  .step .hint { font-size: .875rem; color: var(--soft); margin-top: .25rem; }
+  .opts { display: grid; gap: .5rem; margin-top: .875rem; }
+  .opt { display: grid; grid-template-columns: auto 1fr; column-gap: .75rem; align-items: start; text-align: left;
+         background: var(--pane); border: 1px solid var(--line); border-radius: 8px; padding: .625rem .75rem;
+         transition: background-color .12s, border-color .12s; }
+  .opt:hover { border-color: var(--soft); }
+  .opt[aria-pressed="true"] { background: var(--pick); border-color: var(--accent); }
+  .opt kbd { margin-top: .0625rem; }
+  .opt b { display: block; font-weight: 600; font-size: .9375rem; }
+  .opt span { display: block; font-size: .8438rem; line-height: 1.4; color: var(--soft); }
+  #notes { width: 100%; min-height: 3.25rem; margin: 1rem 0 .875rem; padding: .5rem .75rem; resize: vertical;
+           background: var(--pane); border: 1px solid var(--line); border-radius: 8px; font-size: .9375rem; }
+  #notes::placeholder { color: var(--soft); opacity: 1; }
+  .go { display: flex; gap: .5rem; }
+  #next { flex: 1; }
+  #rest { margin-top: 1rem; font-size: .875rem; color: var(--soft); display: flex; gap: .75rem; align-items: baseline; }
+
+  /* ---- dialogs ---- */
+  dialog { color: var(--ink); background: var(--pane); border: 1px solid var(--line); border-radius: 12px; box-shadow: var(--lift);
+           width: min(50rem, calc(100vw - 2rem)); max-height: calc(100vh - 4rem); padding: 0; }
+  dialog::backdrop { background: oklch(0.2 0.01 180 / .45); }
+  .dbody { padding: 2rem 2.25rem 1.25rem; }
+  .dbody > h1 { font-size: 1.375rem; font-weight: 600; letter-spacing: -.01em; }
+  .dbody h2 { font-size: 1.0625rem; font-weight: 600; margin: 1.75rem 0 .5rem; }
+  .dbody p { max-width: 68ch; margin-top: .5rem; }
+  .dbody table { border-collapse: collapse; width: 100%; font-size: .9063rem; margin: .5rem 0 .75rem; }
+  .dbody th { font-weight: 550; color: var(--soft); }
+  .dbody th, .dbody td { text-align: left; vertical-align: top; padding: .5rem .875rem .5rem 0; border-bottom: 1px solid var(--line); }
+  .dfoot { position: sticky; bottom: 0; background: var(--pane); border-top: 1px solid var(--line); padding: 1rem 2.25rem;
+           display: flex; gap: .75rem; justify-content: flex-end; }
+  .cand { display: block; width: 100%; text-align: left; margin-top: .75rem; }
+  .cand span { display: block; color: var(--soft); font-size: .875rem; }
+
+  @media (max-width: 62rem) {
+    #work { grid-template-columns: minmax(0, 1fr); gap: 1.5rem; padding: 1.25rem 1.125rem 4rem; }
+    .barrow { padding: .5rem 1.125rem; flex-wrap: wrap; }
+    #claimbox, #decide { position: static; max-height: none; overflow: visible; }
+    .evidence { padding: 1.125rem 1.125rem 1.25rem; }
+    #who { display: none; }
+    #people li { grid-template-columns: 1fr auto; }
+    #people .count { grid-row: 2; }
+    .dbody { padding: 1.5rem 1.25rem 1rem; overflow-x: auto; } .dfoot { padding: .875rem 1.25rem; }
+  }
+  @media (prefers-reduced-motion: reduce) { * { transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
-<header>
-  <b id="who"></b>
-  <span class="meta" id="progress"></span>
-  <span class="grow"></span>
-  <span class="meta" id="sync"></span>
-  <span class="meta" id="saved"></span>
-  <button id="restore" hidden>Restore&hellip;</button>
-  <button id="download">Download my labels (JSONL)</button>
-</header>
 
-<section id="restorepanel" hidden>
-  <h1>Restore a saved pass</h1>
-  <p class="meta">Pick one copy. Nothing is merged: the copy you pick <b>replaces</b> what is in
-  this browser. Check the counts below before you choose.</p>
-  <div id="candidates"></div>
-  <p class="sub">Or from a file you exported</p>
-  <p><input type="file" id="restorefile" accept=".jsonl,.json"></p>
-  <nav><button id="restoreclose">Close</button></nav>
-</section>
-
-<main>
-  <details>
-    <summary>Guidelines — read once, then refer back</summary>
-    <p class="meta">This is the short version. The full guide, with worked examples and the
-    numbers/scope/strength traps, is <b>ANNOTATOR_GUIDE.md</b>, sent with this file.</p>
-    <p><b>Judge attribution, not truth.</b> Label each claim by <em>what the highlighted span
-    says</em>. A claim can be false but supported (the passage says it), or true but unsupported
-    (correct medicine, absent from the span). <b>Use no outside knowledge.</b></p>
-    <table>
-      <tr><th>SUPPORTED</th><td>The span asserts the claim.</td></tr>
-      <tr><th>PARTIAL</th><td>The span asserts part of the claim, or asserts it more weakly or
-        more narrowly than stated.</td></tr>
-      <tr><th>NOT_SUPPORTED</th><td>The span does not address the claim.</td></tr>
-      <tr><th>CONTRADICTED</th><td>The span asserts the <b>opposite</b> of the claim.</td></tr>
-    </table>
-    <p><b>All spans together</b> is a separate judgement: read every highlighted span for that
-    claim as one piece of evidence and label the claim against the whole. Two citations can be
-    jointly necessary — a dose from one span and an outcome from another is correctly cited with
-    both.</p>
-    <p><b>Well-formed claim</b> asks only whether the sentence is a self-contained statement you
-    could check at all — no dangling "it"/"this study", not a fragment, not a question. It is not
-    about support. Answer the support questions either way.</p>
-    <p>Work in the order given and finish each question before moving on. Your progress is saved
-    in this browser, and — when the header says <em>backed up</em> — copied to the lab machine as
-    well. Download the JSONL at the end of every session and send it in: that file is your own
-    copy. Use one browser on one machine. If you must change machine, or the browser loses your
-    work, press <b>Restore&hellip;</b> and pick a copy; nothing is ever merged for you.</p>
-  </details>
-
-  <div id="view"></div>
-
-  <nav>
-    <button id="prev">&larr; Previous</button>
-    <button id="complete" class="primary"></button>
-    <span class="meta" id="hint"></span>
-  </nav>
+<main id="start" hidden>
+  <h1>Who is labelling?</h1>
+  <p>Choose your own name. Each person&rsquo;s answers are kept apart, so please open only yours.</p>
+  <ul id="people"></ul>
+  <div class="backup">
+    <p id="backupnote"></p>
+    <button class="btn" id="downloadall">Download all answers</button>
+  </div>
 </main>
+
+<div id="app" hidden>
+  <header id="bar">
+    <div class="barrow">
+      <select id="jump" aria-label="Go to question"></select>
+      <span id="who"></span>
+      <span class="grow"></span>
+      <span id="sync"></span>
+      <span id="saved" role="status"></span>
+      <button class="btn bare" id="guideopen">Guide</button>
+      <button class="btn bare" id="menuopen" popovertarget="menu">Settings</button>
+      <button class="btn bare" id="switch" hidden>Switch person</button>
+    </div>
+    <div id="track"><i></i></div>
+  </header>
+
+  <div id="menu" popover>
+    <div class="row"><span>Colours</span><span class="seg" id="themes"></span></div>
+    <div class="row"><span>Text size</span><span class="seg" id="sizes"></span></div>
+    <hr>
+    <button class="item" id="download">Download my answers</button>
+    <button class="item" id="restore">Restore from a copy</button>
+  </div>
+
+  <main id="work">
+    <article id="read">
+      <p id="question"></p>
+      <ol id="claims" aria-label="Claims in this question"></ol>
+      <div id="claimbox"><h1 id="claim"></h1></div>
+      <div id="evidence"></div>
+    </article>
+    <section id="decide" aria-label="Your answers">
+      <div id="steps"></div>
+      <textarea id="notes"></textarea>
+      <div class="go">
+        <button class="btn" id="prev">Back</button>
+        <button class="btn" id="next"></button>
+      </div>
+      <p id="rest" hidden><span>You have been reading for 45 minutes. A few minutes away from the screen helps.</span>
+        <button class="btn bare" id="restok">Dismiss</button></p>
+    </section>
+  </main>
+</div>
+
+<dialog id="guide" aria-labelledby="guidetitle">
+  <div class="dbody" id="guidebody"><h1 id="guidetitle">How to label</h1></div>
+  <div class="dfoot"><button class="btn main" id="guideclose">Start labelling</button></div>
+</dialog>
+
+<dialog id="restoredialog" aria-labelledby="restoretitle">
+  <div class="dbody">
+    <h1 id="restoretitle">Restore from a copy</h1>
+    <p>The copy you pick replaces your answers in this browser. Nothing is merged.</p>
+    <div id="candidates"></div>
+    <p><label>A file you downloaded: <input type="file" id="restorefile" accept=".jsonl,.json"></label></p>
+    <p id="restoremsg" role="status"></p>
+  </div>
+  <div class="dfoot">
+    <button class="btn" id="restoreclose">Keep my answers</button>
+    <button class="btn main" id="restorego" hidden>Replace my answers</button>
+  </div>
+</dialog>
 
 <script id="tasks" type="application/json">__TASKS_JSON__</script>
 <script>
 "use strict";
 const DATA = JSON.parse(document.getElementById("tasks").textContent);
-const LABELS = ["SUPPORTED", "PARTIAL", "NOT_SUPPORTED", "CONTRADICTED"];
-const KEY = "biomedqa:" + DATA.annotator_id + ":" + DATA.order_hash;
+const $ = id => document.getElementById(id);
 const QS = DATA.questions;
-// Write-mostly sidecar (null when the form was built without --collector-url). The form never
-// reads it on load: localStorage stays the primary store, and restoring is always deliberate.
-const COLLECTOR = DATA.collector || null;
+const TEXT = DATA.prompts;
+const LABELS = DATA.labels;           // [name, meaning]; the names are the stored values
+const NAMES_KEY = "biomedqa:names:" + DATA.order_hash;
+const keyFor = id => "biomedqa:" + id + ":" + DATA.order_hash;
 
-// state.answers[unit_id] = {validity: bool, spans: {i: LABEL}, union: LABEL, notes: str}
-// state.questions[uid]   = {started_at, completed_at, active_s}
-const state = load();
+// A shared form (DATA.annotators) asks who is labelling and keeps the answer in the URL hash, so
+// each pass runs in a freshly loaded page: nothing of one person's answers is in memory, or on
+// screen, while another person works (ADR-0016 §4, ADR-0023).
+const PEOPLE = DATA.annotators;
+const ME = PEOPLE ? PEOPLE.find(id => location.hash === "#" + id) || null : DATA.annotator_id;
+window.addEventListener("hashchange", () => location.reload());
 
-function load() {
-  try {
-    const raw = localStorage.getItem(KEY);
-    if (raw) return JSON.parse(raw);
-  } catch (e) { /* fall through to a fresh state */ }
-  return { answers: {}, questions: {} };
+const el = (tag, props = {}, ...kids) => {
+  const node = Object.assign(document.createElement(tag), props);
+  node.append(...kids);
+  return node;
+};
+function readJson(key, fallback) {
+  try { return JSON.parse(localStorage.getItem(key)) || fallback; } catch (e) { return fallback; }
 }
-function save() {
-  state.saved_at = new Date().toISOString();
-  localStorage.setItem(KEY, JSON.stringify(state));
-  document.getElementById("saved").textContent = "saved " + new Date().toLocaleTimeString();
-  mirror();
-}
+const blank = () => ({ answers: {}, questions: {} });
+const completeCount = st => Object.values((st && st.questions) || {}).filter(q => q.completed_at).length;
 
-function qstate(uid) {
-  if (!state.questions[uid]) state.questions[uid] = { started_at: null, completed_at: null, active_s: 0 };
-  return state.questions[uid];
-}
-function answer(unit) {
-  if (!state.answers[unit]) state.answers[unit] = { validity: null, spans: {}, union: null, notes: "" };
-  return state.answers[unit];
-}
-function claimDone(claim) {
-  const a = answer(claim.unit_id);
-  return a.validity !== null && a.union !== null &&
-         claim.spans.every(s => a.spans[s.citation_index]);
-}
-const questionDone = q => q.claims.every(claimDone);
+// ---------------------------------------------------------------- export (shared by both screens)
 
-// The first question not yet marked complete. Nothing beyond it may be opened: the shared order
-// is only a valid random subsample if every annotator stops at a prefix of it (ADR-0016 §2).
-function frontier() {
-  let i = 0;
-  while (i < QS.length && qstate(QS[i].question_uid).completed_at) i++;
-  return Math.min(i, QS.length - 1);
-}
-
-let at = frontier();
-let shownAt = null;
-
-function radios(name, chosen, onPick) {
-  const box = document.createElement("div");
-  box.className = "opts";
-  for (const value of LABELS) {
-    const label = document.createElement("label");
-    const input = document.createElement("input");
-    input.type = "radio";
-    input.name = name;
-    input.value = value;
-    input.checked = chosen === value;
-    input.addEventListener("change", () => { onPick(value); });
-    label.append(input, document.createTextNode(value));
-    box.append(label);
-  }
-  return box;
-}
-
-function yesNo(name, chosen, onPick) {
-  const box = document.createElement("div");
-  box.className = "opts";
-  for (const [text, value] of [["Well-formed", true], ["Not well-formed", false]]) {
-    const label = document.createElement("label");
-    const input = document.createElement("input");
-    input.type = "radio";
-    input.name = name;
-    input.checked = chosen === value;
-    input.addEventListener("change", () => { onPick(value); });
-    label.append(input, document.createTextNode(text));
-    box.append(label);
-  }
-  return box;
-}
-
-function passage(span) {
-  const el = document.createElement("div");
-  el.className = "passage";
-  const t = span.passage_text;
-  const a = Math.max(0, Math.min(span.char_start, t.length));
-  const b = Math.max(a, Math.min(span.char_end, t.length));
-  const mark = document.createElement("mark");
-  mark.textContent = t.slice(a, b);
-  el.append(document.createTextNode(t.slice(0, a)), mark, document.createTextNode(t.slice(b)));
-  return el;
-}
-
-function render() {
-  const q = QS[at];
-  const st = qstate(q.question_uid);
-  if (!st.started_at) { st.started_at = new Date().toISOString(); save(); }
-  // Fold in whatever the previous render accrued: every radio click re-renders, and a render
-  // that simply reset the clock would keep only the time after the annotator's last click.
-  accrue();
-  resume();
-
-  document.getElementById("who").textContent = "Annotator " + DATA.annotator_id;
-  document.getElementById("progress").textContent =
-    "Question " + (at + 1) + " of " + QS.length + " \u00b7 " +
-    QS.filter(x => qstate(x.question_uid).completed_at).length + " complete";
-
-  const view = document.getElementById("view");
-  view.replaceChildren();
-
-  const head = document.createElement("div");
-  head.className = "question";
-  const h = document.createElement("h1");
-  h.textContent = q.question;
-  const sub = document.createElement("div");
-  sub.className = "meta";
-  sub.textContent = q.claims.length + " claim(s) to label for this question";
-  head.append(h, sub);
-  view.append(head);
-
-  q.claims.forEach((claim, ci) => {
-    const a = answer(claim.unit_id);
-    const card = document.createElement("div");
-    card.className = "claim" + (claimDone(claim) ? " done" : "");
-
-    const text = document.createElement("div");
-    text.className = "claimtext";
-    text.textContent = "Claim " + (ci + 1) + ". " + claim.text;
-    card.append(text);
-
-    const vLabel = document.createElement("div");
-    vLabel.className = "sub";
-    vLabel.textContent = "Is this a well-formed, self-contained claim?";
-    card.append(vLabel, yesNo(claim.unit_id + ":v", a.validity, v => {
-      a.validity = v; save(); render();
-    }));
-
-    claim.spans.forEach(span => {
-      const s = document.createElement("div");
-      s.className = "sub";
-      s.textContent = "Cited span " + (span.citation_index + 1) + " of " + claim.spans.length;
-      card.append(s, passage(span));
-      card.append(radios(claim.unit_id + ":s" + span.citation_index,
-                         a.spans[span.citation_index] || null, v => {
-        a.spans[span.citation_index] = v;
-        if (claim.spans.length === 1 && !a.union) a.union = v;  // one span: the union is that span
-        save(); render();
-      }));
-    });
-
-    const u = document.createElement("div");
-    u.className = "sub";
-    u.textContent = "All cited spans together, as one piece of evidence";
-    card.append(u, radios(claim.unit_id + ":u", a.union, v => { a.union = v; save(); render(); }));
-
-    const notes = document.createElement("textarea");
-    notes.placeholder = "Notes (optional)";
-    notes.value = a.notes || "";
-    notes.addEventListener("input", () => { a.notes = notes.value; save(); });
-    card.append(notes);
-
-    view.append(card);
-  });
-
-  const done = questionDone(q);
-  const complete = document.getElementById("complete");
-  complete.textContent = st.completed_at ? "Next question \u2192" : "Mark question complete \u2192";
-  complete.disabled = (!done && !st.completed_at) || (at >= QS.length - 1 && !!st.completed_at);
-  document.getElementById("prev").disabled = at === 0;
-  document.getElementById("hint").textContent = done
-    ? (st.completed_at ? "Completed " + new Date(st.completed_at).toLocaleString() : "")
-    : "Answer every question on every claim to continue.";
-}
-
-// The per-question clock. `accrue` folds elapsed time in and stops counting; `resume` starts it
-// again. Both are idempotent, so a render mid-question neither double-counts nor loses time.
-const IDLE_MS = 120000;   // a break longer than this is not reading time (ANNOTATOR_GUIDE §4)
-const IDLE_TICK_MS = 15000;
-let lastActivity = Date.now();
-
-function accrue() {
-  if (shownAt === null) return;
-  const st = qstate(QS[at].question_uid);
-  st.active_s = +(st.active_s + (Date.now() - shownAt) / 1000).toFixed(1);
-  shownAt = null;
-}
-function resume() {
-  if (shownAt === null && !document.hidden) { shownAt = Date.now(); lastActivity = Date.now(); }
-}
-// `leaving` is the navigation-time name for the same thing: stop the clock for this question.
-const leaving = accrue;
-
-for (const ev of ["pointerdown", "keydown", "wheel", "scroll"]) {
-  window.addEventListener(ev, () => { lastActivity = Date.now(); resume(); }, { passive: true });
-}
-document.addEventListener("visibilitychange", () => {
-  if (document.hidden) { accrue(); save(); } else { resume(); }
-});
-// Polled rather than one timer per event: scrolling would otherwise re-arm a timeout per frame.
-setInterval(() => {
-  if (shownAt === null) return;
-  if (Date.now() - lastActivity >= IDLE_MS) { accrue(); save(); }
-}, IDLE_TICK_MS);
-
-document.getElementById("complete").addEventListener("click", () => {
-  const st = qstate(QS[at].question_uid);
-  leaving();
-  if (!st.completed_at) st.completed_at = new Date().toISOString();
-  if (at < QS.length - 1) at++;
-  save(); render();
-});
-document.getElementById("prev").addEventListener("click", () => {
-  leaving();
-  if (at > 0) at--;
-  save(); render();
-});
-window.addEventListener("beforeunload", () => { leaving(); save(); });
-
-document.getElementById("download").addEventListener("click", () => {
-  leaving();
-  save();
-  shownAt = Date.now();
+function exportRows(id, st) {
   const rows = [];
   for (const q of QS) {
-    const st = state.questions[q.question_uid];
-    if (!st || !st.started_at) continue;
-    rows.push(JSON.stringify({
-      type: "question", annotator_id: DATA.annotator_id, question_uid: q.question_uid,
-      order_index: q.order_index, order_hash: DATA.order_hash, started_at: st.started_at,
-      completed_at: st.completed_at, active_s: st.active_s
-    }));
+    const qs = st.questions[q.question_uid];
+    if (!qs || !qs.started_at) continue;
+    rows.push({
+      type: "question", annotator_id: id, question_uid: q.question_uid,
+      order_index: q.order_index, order_hash: DATA.order_hash, started_at: qs.started_at,
+      completed_at: qs.completed_at, active_s: qs.active_s
+    });
     for (const claim of q.claims) {
-      const a = state.answers[claim.unit_id];
+      const a = st.answers[claim.unit_id];
       if (!a) continue;
       const emit = (citation_index, support_label) => {
         if (!support_label || a.validity === null) return;
-        rows.push(JSON.stringify({
-          type: "label", annotator_id: DATA.annotator_id, unit_id: claim.unit_id,
-          question_uid: q.question_uid, citation_index, support_label,
-          claim_validity: a.validity, notes: a.notes || null
-        }));
+        rows.push({
+          type: "label", annotator_id: id, unit_id: claim.unit_id, question_uid: q.question_uid,
+          citation_index, support_label, claim_validity: a.validity, notes: a.notes || null
+        });
       };
       emit(null, a.union);  // the per-claim union judgement; citation recall is scored on this
       for (const span of claim.spans) emit(span.citation_index, a.spans[span.citation_index]);
     }
   }
-  const blob = new Blob([rows.join("\n") + "\n"], { type: "application/x-ndjson" });
-  const link = document.createElement("a");
-  link.href = URL.createObjectURL(blob);
-  link.download = "labels_" + DATA.annotator_id + ".jsonl";
+  return rows;
+}
+function downloadRows(rows, name) {
+  const blob = new Blob([rows.map(r => JSON.stringify(r)).join("\n") + "\n"], { type: "application/x-ndjson" });
+  const link = el("a", { href: URL.createObjectURL(blob), download: name });
   link.click();
-  URL.revokeObjectURL(link.href);
-});
-
-// ---------------------------------------------------------------- collector sidecar + restore
-
-function collectorUrl(path) {
-  return COLLECTOR.url + path + "?token=" + encodeURIComponent(COLLECTOR.token);
+  setTimeout(() => URL.revokeObjectURL(link.href), 1000);
 }
-function snapshot() {
-  return {
-    annotator_id: DATA.annotator_id, order_hash: DATA.order_hash,
-    saved_at: state.saved_at || null, state: state
+
+// ---------------------------------------------------------------- appearance
+
+const PREFS_KEY = "biomedqa:prefs:" + (ME || "start");
+const prefs = readJson(PREFS_KEY, { theme: "auto", zoom: 1 });
+const THEMES = [["Auto", "auto"], ["Light", "light"], ["Warm", "warm"], ["Dark", "dark"]];
+const SIZES = [["Small", 0.9], ["Medium", 1], ["Large", 1.15]];
+const night = matchMedia("(prefers-color-scheme: dark)");
+function applyPrefs() {
+  const theme = prefs.theme === "auto" ? (night.matches ? "dark" : "light") : prefs.theme;
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.setProperty("--zoom", prefs.zoom);
+  for (const [box, choices, key] of [["themes", THEMES, "theme"], ["sizes", SIZES, "zoom"]]) {
+    $(box).replaceChildren(...choices.map(([text, value]) => {
+      const b = el("button", { type: "button", textContent: text });
+      b.setAttribute("aria-pressed", String(prefs[key] === value));
+      b.addEventListener("click", () => {
+        prefs[key] = value;
+        try { localStorage.setItem(PREFS_KEY, JSON.stringify(prefs)); } catch (e) { /* cosmetic only */ }
+        applyPrefs();
+      });
+      return b;
+    }));
+  }
+}
+night.addEventListener("change", applyPrefs);
+applyPrefs();
+
+if (ME) work(); else start();
+
+// ---------------------------------------------------------------- start screen
+
+function start() {
+  $("start").hidden = false;
+  const names = readJson(NAMES_KEY, {});
+  const draw = () => {
+    let waiting = 0;
+    $("people").replaceChildren(...PEOPLE.map((id, i) => {
+      const st = readJson(keyFor(id), blank());
+      const done = completeCount(st);
+      const begun = Object.keys(st.questions).length > 0;
+      if (begun && (!st.exported_at || (st.saved_at || "") > st.exported_at)) waiting++;
+      const input = el("input", { value: names[id] || "", placeholder: "Person " + (i + 1) + ": type your name", maxLength: 40 });
+      input.setAttribute("aria-label", "Name of person " + (i + 1));
+      const open = () => { location.hash = id; };
+      input.addEventListener("input", () => {
+        names[id] = input.value.trim();
+        localStorage.setItem(NAMES_KEY, JSON.stringify(names));
+        go.disabled = !names[id];
+      });
+      input.addEventListener("keydown", e => { if (e.key === "Enter" && names[id]) open(); });
+      const go = el("button", { className: "btn main", textContent: begun ? "Continue" : "Start", disabled: !names[id] });
+      go.addEventListener("click", open);
+      return el("li", {}, input, el("span", { className: "count", textContent: done + " of " + QS.length + " questions" }), go);
+    }));
+    const any = PEOPLE.some(id => Object.keys(readJson(keyFor(id), blank()).questions).length);
+    $("downloadall").disabled = !any;
+    $("backupnote").textContent = !any
+      ? "Answers are saved in this browser. After each session, download a copy here."
+      : waiting
+        ? "There are answers that have not been downloaded yet. This browser holds the only copy."
+        : "All answers have been downloaded.";
   };
-}
-function setSync(text) { document.getElementById("sync").textContent = text; }
-
-// Coalesced: a save fires on every radio click, and one snapshot file per click would bury the
-// status view. A refusal (the collector answered, and said no) is reported and dropped —
-// localStorage already holds the work. An unreachable collector is retried with backoff, because
-// ANNOTATOR_GUIDE §4 promises the backup catches up on its own once the machine is reachable.
-const MIRROR_DELAY_MS = 3000, MIRROR_MAX_MS = 60000;
-let mirrorTimer = null, mirrorDirty = false, mirrorDelay = MIRROR_DELAY_MS;
-function mirror(delay) {
-  if (!COLLECTOR) return;
-  mirrorDirty = true;
-  if (mirrorTimer === null) mirrorTimer = setTimeout(flushMirror, delay ?? MIRROR_DELAY_MS);
-}
-async function flushMirror() {
-  mirrorTimer = null;
-  if (!COLLECTOR || !mirrorDirty) return;
-  mirrorDirty = false;
-  try {
-    // text/plain keeps this a CORS-simple request, so a file:// form needs no preflight.
-    const res = await fetch(collectorUrl("/state/" + DATA.annotator_id), {
-      method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" },
-      body: JSON.stringify(snapshot())
-    });
-    mirrorDelay = MIRROR_DELAY_MS;
-    setSync(res.ok ? "backed up " + new Date().toLocaleTimeString()
-                   : "backup refused (HTTP " + res.status + ")");
-  } catch (e) {
-    setSync("no backup \u2014 working offline");
-    mirror(mirrorDelay);
-    mirrorDelay = Math.min(mirrorDelay * 2, MIRROR_MAX_MS);
-  }
-}
-
-function summarize(st) {
-  const qs = (st && st.questions) || {};
-  const done = Object.values(qs).filter(q => q.completed_at).length;
-  const when = st && st.saved_at ? new Date(st.saved_at).toLocaleString() : "unknown";
-  return done + " of " + QS.length + " questions complete \u00b7 saved " + when;
-}
-
-// The annotators hold JSONL exports, not internal state, so a file restore has to read the
-// export back. Question rows carry the clock; label rows carry the judgements.
-function stateFromJsonl(text) {
-  const st = { answers: {}, questions: {}, saved_at: null };
-  for (const line of text.split("\n")) {
-    if (!line.trim()) continue;
-    const row = JSON.parse(line);
-    if (row.order_hash && row.order_hash !== DATA.order_hash) {
-      throw new Error("this file was exported from a different question order");
+  $("downloadall").addEventListener("click", () => {
+    const rows = [];
+    const now = new Date().toISOString();
+    for (const id of PEOPLE) {
+      const st = readJson(keyFor(id), blank());
+      if (!Object.keys(st.questions).length) continue;
+      rows.push(...exportRows(id, st));
+      st.exported_at = now;
+      localStorage.setItem(keyFor(id), JSON.stringify(st));
     }
-    if (row.type === "question") {
-      st.questions[row.question_uid] = {
-        started_at: row.started_at || null, completed_at: row.completed_at || null,
-        active_s: row.active_s || 0
-      };
-    } else if (row.type === "label") {
-      const a = st.answers[row.unit_id] ||
-        (st.answers[row.unit_id] = { validity: null, spans: {}, union: null, notes: "" });
-      a.validity = row.claim_validity;
-      a.notes = row.notes || "";
-      if (row.citation_index === null) a.union = row.support_label;
-      else a.spans[row.citation_index] = row.support_label;
-    }
-  }
-  return st;
-}
-
-function adopt(st) {
-  if (st.order_hash && st.order_hash !== DATA.order_hash) {
-    alert("That copy uses a different question order and cannot be restored into this form.");
-    return;
-  }
-  const inner = st.state || st;
-  state.answers = inner.answers || {};
-  state.questions = inner.questions || {};
-  state.saved_at = inner.saved_at || null;
-  leaving();
-  at = frontier();
-  shownAt = null;
-  save();
-  closeRestore();
-  render();
-}
-
-function closeRestore() {
-  document.getElementById("restorepanel").hidden = true;
-  document.querySelector("main").hidden = false;
-}
-
-function candidate(title, detail, onPick) {
-  const b = document.createElement("button");
-  b.className = "cand";
-  b.append(title);
-  const m = document.createElement("span");
-  m.className = "meta";
-  m.textContent = detail;
-  b.append(m);
-  if (onPick) b.addEventListener("click", onPick); else b.disabled = true;
-  return b;
-}
-
-async function openRestore() {
-  const box = document.getElementById("candidates");
-  box.replaceChildren();
-  box.append(candidate("Keep this browser's copy", summarize(state), closeRestore));
-  document.querySelector("main").hidden = true;
-  document.getElementById("restorepanel").hidden = false;
-  if (!COLLECTOR) return;  // browser copy and file import only
-  const pending = candidate("Copy on the collector", "checking\u2026", null);
-  box.append(pending);
-  try {
-    const res = await fetch(collectorUrl("/state/" + DATA.annotator_id + "/restore"));
-    if (res.status === 404) {
-      pending.replaceWith(candidate("Copy on the collector", "none stored yet", null));
-      return;
-    }
-    if (!res.ok) throw new Error("HTTP " + res.status);
-    const snap = await res.json();
-    pending.replaceWith(
-      candidate("Restore the collector's copy", summarize(snap.state), () => adopt(snap)));
-  } catch (e) {
-    pending.replaceWith(candidate("Copy on the collector", "unreachable: " + e.message, null));
-  }
-}
-
-document.getElementById("restore").hidden = false;
-document.getElementById("restore").addEventListener("click", openRestore);
-if (COLLECTOR) {
-  // One snapshot on open, so an unreachable collector shows up now rather than at the first
-  // click, and a pass restored from another machine is on the box before any new work.
-  setSync("backing up\u2026");
-  mirror(0);
-  window.addEventListener("beforeunload", () => {
-    if (!mirrorDirty) return;
-    navigator.sendBeacon(collectorUrl("/state/" + DATA.annotator_id),
-      new Blob([JSON.stringify(snapshot())], { type: "text/plain;charset=UTF-8" }));
+    downloadRows(rows, "labels_all.jsonl");
+    draw();
   });
-  // Back on the LAN: do not sit out the remaining backoff.
-  window.addEventListener("online", () => {
-    if (!mirrorDirty) return;
-    clearTimeout(mirrorTimer);
+  window.addEventListener("storage", draw);
+  draw();
+}
+
+// ---------------------------------------------------------------- labelling
+
+function work() {
+  const KEY = keyFor(ME);
+  // Write-mostly sidecar (null unless built with --collector-url). The form never reads it on
+  // load: localStorage stays the primary store, and restoring is always deliberate.
+  const COLLECTOR = DATA.collector || null;
+
+  // state.answers[unit_id] = {validity: bool, spans: {i: LABEL}, union: LABEL, notes: str}
+  // state.questions[uid]   = {started_at, completed_at, active_s}
+  let state = readJson(KEY, blank());
+  let stopped = false;   // another tab took over this pass; writing would overwrite its answers
+
+  function save() {
+    if (stopped) return;
+    state.saved_at = new Date().toISOString();
+    try {
+      localStorage.setItem(KEY, JSON.stringify(state));
+      $("saved").textContent = "Saved";
+      $("saved").classList.remove("bad");
+    } catch (e) {
+      $("saved").textContent = "Not saved. Download your answers now (Settings).";
+      $("saved").classList.add("bad");
+    }
+    mirror();
+  }
+  window.addEventListener("storage", e => {
+    if (e.key !== KEY) return;
+    stopped = true;
+    shownAt = null;
+    $("saved").textContent = "Open in another tab. Close that tab, then reload this one.";
+    $("saved").classList.add("bad");
+    $("work").inert = true;
+  });
+
+  const qstate = uid => state.questions[uid] ||
+    (state.questions[uid] = { started_at: null, completed_at: null, active_s: 0 });
+  const answer = unit => state.answers[unit] ||
+    (state.answers[unit] = { validity: null, spans: {}, union: null, notes: "" });
+  const claimDone = c => {
+    const a = state.answers[c.unit_id];
+    return !!a && a.validity !== null && !!a.union && c.spans.every(s => a.spans[s.citation_index]);
+  };
+  const questionDone = q => q.claims.every(claimDone);
+  const firstOpen = q => Math.max(0, q.claims.findIndex(c => !claimDone(c)));
+
+  // The first question not yet marked complete. Nothing beyond it may be opened: the shared order
+  // is only a valid random subsample if every annotator stops at a prefix of it (ADR-0016 §2).
+  function frontier() {
+    let i = 0;
+    while (i < QS.length && (state.questions[QS[i].question_uid] || {}).completed_at) i++;
+    return Math.min(i, QS.length - 1);
+  }
+
+  let at = frontier();
+  let ci = firstOpen(QS[at]);
+  let step = null;      // key of the open decision, or null when the claim is fully answered
+  let shownAt = null;
+
+  // ---- the decisions for one claim, in order
+
+  function stepsOf(claim) {
+    const a = answer(claim.unit_id);
+    const n = claim.spans.length;
+    const labels = LABELS.map(([name, meaning]) => ({ name, meaning, value: name }));
+    return [
+      {
+        key: "validity", title: TEXT.validity, short: TEXT.validity, get: () => a.validity,
+        options: DATA.validity.map(([name, meaning], i) => ({ name, meaning, value: i === 0 })),
+        set: v => { a.validity = v; }
+      },
+      ...claim.spans.map((span, i) => ({
+        key: "s" + span.citation_index, evidence: i, options: labels,
+        title: TEXT.span, short: "Evidence " + (i + 1) + " of " + n,
+        hint: "Evidence " + (i + 1) + " of " + n,
+        get: () => a.spans[span.citation_index] || null,
+        set: v => {
+          // One piece of evidence: the union is that judgement, until it is changed by hand.
+          if (n === 1 && (!a.union || a.union === a.spans[span.citation_index])) a.union = v;
+          a.spans[span.citation_index] = v;
+        }
+      })),
+      {
+        key: "union", evidence: "all", title: TEXT.union, short: TEXT.union, options: labels,
+        hint: n === 1 ? TEXT.union_single : TEXT.union_hint,
+        get: () => a.union, set: v => { a.union = v; }
+      }
+    ];
+  }
+  const openStep = claim => (stepsOf(claim).find(s => s.get() === null) || { key: null }).key;
+
+  function pick(s, value) {
+    s.set(value);
+    save();
+    step = openStep(QS[at].claims[ci]);
+    drawSteps(true);
+    drawNav();
+  }
+
+  function drawSteps(moved) {
+    const claim = QS[at].claims[ci];
+    const steps = stepsOf(claim);
+    const nameOf = s => (s.options.find(o => o.value === s.get()) || {}).name || "";
+    $("steps").replaceChildren(...steps.map(s => {
+      const box = el("div", { className: "step" });
+      if (s.key !== step) {
+        const b = el("button", { className: "sum", type: "button" }, el("span", { textContent: s.short }), el("b", { textContent: nameOf(s) }));
+        b.addEventListener("click", () => { step = s.key; drawSteps(true); });
+        box.append(b);
+        return box;
+      }
+      box.classList.add("on");
+      box.append(el("h2", { textContent: s.title }));
+      if (s.hint) box.append(el("p", { className: "hint", textContent: s.hint }));
+      const opts = el("div", { className: "opts" });
+      opts.setAttribute("role", "group");
+      opts.setAttribute("aria-label", s.title);
+      s.options.forEach((o, i) => {
+        const b = el("button", { className: "opt", type: "button" }, el("kbd", { textContent: i + 1 }),
+          el("span", { style: "color:inherit" }, el("b", { textContent: o.name }), el("span", { textContent: o.meaning })));
+        b.setAttribute("aria-pressed", String(s.get() === o.value));
+        b.addEventListener("click", () => pick(s, o.value));
+        opts.append(b);
+      });
+      box.append(opts);
+      return box;
+    }));
+    const current = steps.find(s => s.key === step);
+    const boxes = [...$("evidence").children];
+    boxes.forEach((b, i) => b.classList.toggle("on", !!current && (current.evidence === "all" || current.evidence === i)));
+    if (moved && current && typeof current.evidence === "number") showEvidence(boxes[current.evidence]);
+  }
+
+  // Bring the highlight into view only when it is not already there: a page that moves by itself
+  // while it is being read costs more than it saves.
+  function showEvidence(box) {
+    const r = box.querySelector("mark").getBoundingClientRect();
+    const top = $("claimbox").getBoundingClientRect().bottom;
+    if (r.top >= top && r.bottom <= innerHeight - 24) return;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    const target = Math.min(box.getBoundingClientRect().top - top, r.top - top - 60);
+    scrollBy({ top: Math.max(target, r.bottom - innerHeight + 60), behavior: calm ? "auto" : "smooth" });
+  }
+
+  function drawNav() {
+    const q = QS[at], st = qstate(q.question_uid);
+    const done = completeCount(state);
+    const last = frontier();
+    $("jump").replaceChildren(...QS.slice(0, last + 1).map((x, i) =>
+      el("option", { value: i, textContent: "Question " + (i + 1) + " of " + QS.length, selected: i === at })));
+    const part = st.completed_at ? 0 : q.claims.filter(claimDone).length / q.claims.length;
+    $("track").firstElementChild.style.transform = "scaleX(" + (done + (at === last ? part : 0)) / QS.length + ")";
+
+    $("claims").replaceChildren(...q.claims.map((c, i) => {
+      const b = el("button", { type: "button", textContent: i + 1, className: claimDone(c) ? "done" : "" });
+      b.setAttribute("aria-label", "Claim " + (i + 1) + (claimDone(c) ? ", answered" : ""));
+      b.setAttribute("aria-current", String(i === ci));
+      b.addEventListener("click", () => goTo(at, i));
+      return el("li", {}, b);
+    }));
+
+    const here = claimDone(q.claims[ci]);
+    const more = q.claims.findIndex((c, i) => i > ci && !claimDone(c));
+    const lastClaim = ci === q.claims.length - 1;
+    const next = $("next");
+    let text;
+    if (!lastClaim) text = "Next claim";
+    else if (!questionDone(q)) text = "Go to unanswered claim";
+    else if (st.completed_at) text = at < QS.length - 1 ? "Next question" : "All questions done";
+    else text = "Finish question";
+    next.replaceChildren(text, el("kbd", { textContent: "Enter" }));
+    next.className = "btn" + (here ? " main" : "");
+    next.disabled = !here || (lastClaim && at === QS.length - 1 && !!st.completed_at);
+    $("prev").disabled = at === 0 && ci === 0;
+  }
+
+  function draw() {
+    const q = QS[at], claim = q.claims[ci], st = qstate(q.question_uid);
+    if (!st.started_at) { st.started_at = new Date().toISOString(); save(); }
+    accrue();
+    resume();
+    $("question").textContent = q.question;
+    $("claim").textContent = claim.text.trim() || TEXT.empty_claim;
+    $("evidence").replaceChildren(...claim.spans.map((span, i) => {
+      const t = span.passage_text;
+      const a = Math.max(0, Math.min(span.char_start, t.length));
+      const b = Math.max(a, Math.min(span.char_end, t.length));
+      return el("section", { className: "evidence" },
+        el("h2", { textContent: "Evidence " + (i + 1) + " of " + claim.spans.length }),
+        el("p", {}, t.slice(0, a), el("mark", { textContent: t.slice(a, b) }), t.slice(b)));
+    }));
+    $("notes").value = answer(claim.unit_id).notes || "";
+    step = openStep(claim);
+    drawSteps(false);
+    drawNav();
+    scrollTo(0, 0);
+    $("decide").scrollTop = 0;
+  }
+
+  function goTo(question, claim) {
+    accrue();
+    at = question; ci = claim;
+    save(); draw();
+    document.activeElement.blur();
+  }
+  function goNext() {
+    const q = QS[at];
+    if ($("next").disabled) return;
+    if (ci < q.claims.length - 1) return goTo(at, ci + 1);
+    if (!questionDone(q)) return goTo(at, firstOpen(q));
+    const st = qstate(q.question_uid);
+    if (!st.completed_at) { accrue(); st.completed_at = new Date().toISOString(); }
+    if (at < QS.length - 1) goTo(at + 1, firstOpen(QS[at + 1])); else { save(); draw(); }
+  }
+  function goPrev() {
+    if (ci > 0) goTo(at, ci - 1);
+    else if (at > 0) goTo(at - 1, QS[at - 1].claims.length - 1);
+  }
+
+  $("next").addEventListener("click", goNext);
+  $("prev").addEventListener("click", goPrev);
+  $("jump").addEventListener("change", e => {
+    const i = Number(e.target.value);
+    goTo(i, firstOpen(QS[i]));
+  });
+  $("notes").placeholder = TEXT.notes;
+  $("notes").setAttribute("aria-label", TEXT.notes);
+  $("notes").addEventListener("input", e => { answer(QS[at].claims[ci].unit_id).notes = e.target.value; save(); });
+
+  document.addEventListener("keydown", e => {
+    if (e.ctrlKey || e.metaKey || e.altKey || stopped || document.querySelector("dialog[open]")) return;
+    const typing = /^(TEXTAREA|INPUT|SELECT)$/.test(e.target.tagName);
+    if (e.key === "Escape" && typing) { e.target.blur(); return; }
+    if (typing || e.repeat) return;
+    if (/^[1-4]$/.test(e.key)) {
+      const s = stepsOf(QS[at].claims[ci]).find(x => x.key === step);
+      const o = s && s.options[Number(e.key) - 1];
+      if (o) { e.preventDefault(); pick(s, o.value); }
+    } else if (e.key === "Enter" && e.target.tagName !== "BUTTON") { e.preventDefault(); goNext(); }
+    else if (e.key === "ArrowRight") goNext();
+    else if (e.key === "ArrowLeft") goPrev();
+  });
+
+  // ---- the per-question clock. `accrue` folds elapsed time in and stops counting; `resume`
+  // starts it again. Both are idempotent, so a redraw neither double-counts nor loses time.
+
+  const IDLE_MS = 120000;        // a pause longer than this is not reading time
+  const IDLE_TICK_MS = 15000;
+  const BREAK_MS = 300000;       // a pause this long counts as a rest
+  const REST_AFTER_S = 2700;
+  let lastActivity = Date.now();
+  let sinceRest = 0;
+
+  function accrue() {
+    if (shownAt === null) return;
+    const s = (Date.now() - shownAt) / 1000;
+    const st = qstate(QS[at].question_uid);
+    st.active_s = +(st.active_s + s).toFixed(1);
+    sinceRest += s;
+    shownAt = null;
+  }
+  function resume() {
+    if (stopped || shownAt !== null || document.hidden) return;
+    if (Date.now() - lastActivity >= BREAK_MS) { sinceRest = 0; $("rest").hidden = true; }
+    shownAt = lastActivity = Date.now();
+  }
+  for (const ev of ["pointerdown", "keydown", "wheel", "scroll"]) {
+    addEventListener(ev, () => { resume(); lastActivity = Date.now(); }, { passive: true });
+  }
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) { accrue(); save(); } else resume();
+  });
+  setInterval(() => {
+    if (shownAt === null) return;
+    if (Date.now() - lastActivity >= IDLE_MS) { accrue(); save(); return; }
+    if (sinceRest + (Date.now() - shownAt) / 1000 >= REST_AFTER_S) $("rest").hidden = false;
+  }, IDLE_TICK_MS);
+  $("restok").addEventListener("click", () => { sinceRest = 0; $("rest").hidden = true; });
+  addEventListener("beforeunload", () => { accrue(); save(); });
+
+  // ---- header
+
+  history.scrollRestoration = "manual";
+  $("app").hidden = false;
+  $("who").textContent = PEOPLE ? readJson(NAMES_KEY, {})[ME] || ME : "Annotator " + ME;
+  $("switch").hidden = !PEOPLE;
+  $("switch").addEventListener("click", () => { location.hash = ""; });
+  $("menu").addEventListener("beforetoggle", () => {
+    const r = $("menuopen").getBoundingClientRect();
+    $("menu").style.top = r.bottom + 6 + "px";
+    $("menu").style.right = Math.max(8, document.documentElement.clientWidth - r.right) + "px";
+  });
+  $("download").addEventListener("click", () => {
+    accrue(); resume();
+    save();
+    state.exported_at = state.saved_at;
+    if (!stopped) localStorage.setItem(KEY, JSON.stringify(state));
+    downloadRows(exportRows(ME, state), "labels_" + ME + ".jsonl");
+    $("menu").hidePopover();
+  });
+
+  // ---- guide
+
+  for (const section of DATA.guide) {
+    $("guidebody").append(el("h2", { textContent: section.title }));
+    if (section.table) {
+      const row = (cells, tag) => el("tr", {}, ...cells.map(c => el(tag, { textContent: c })));
+      $("guidebody").append(el("table", {}, row(section.table.head, "th"), ...section.table.rows.map(r => row(r, "td"))));
+    }
+    for (const p of section.text || []) $("guidebody").append(el("p", { textContent: p }));
+  }
+  const first = !Object.keys(state.questions).length;
+  const openGuide = () => { $("guide").showModal(); $("guide").scrollTop = 0; };
+  $("guideopen").addEventListener("click", openGuide);
+  $("guideclose").addEventListener("click", () => $("guide").close());
+  $("guide").addEventListener("close", () => { $("guideclose").textContent = "Back to labelling"; });
+
+  // ---- restore
+
+  function summarize(st) {
+    const when = st && st.saved_at ? ", saved " + new Date(st.saved_at).toLocaleString() : "";
+    return completeCount(st) + " of " + QS.length + " questions complete" + when;
+  }
+  // The annotators hold JSONL exports, not internal state, so a file restore reads the export
+  // back. A combined export holds every pass; only this person's rows are taken from it.
+  function stateFromJsonl(text) {
+    const st = blank();
+    let mine = 0;
+    for (const line of text.split("\n")) {
+      if (!line.trim()) continue;
+      const row = JSON.parse(line);
+      if (row.annotator_id !== ME) continue;
+      mine++;
+      if (row.order_hash && row.order_hash !== DATA.order_hash) {
+        throw new Error("it comes from a different question order");
+      }
+      if (row.type === "question") {
+        st.questions[row.question_uid] = {
+          started_at: row.started_at || null, completed_at: row.completed_at || null, active_s: row.active_s || 0
+        };
+      } else if (row.type === "label") {
+        const a = st.answers[row.unit_id] || (st.answers[row.unit_id] = { validity: null, spans: {}, union: null, notes: "" });
+        a.validity = row.claim_validity;
+        a.notes = row.notes || "";
+        if (row.citation_index === null) a.union = row.support_label;
+        else a.spans[row.citation_index] = row.support_label;
+      }
+    }
+    if (!mine) throw new Error("it has no answers from you");
+    return st;
+  }
+  let chosen = null;
+  function offer(st, from) {
+    chosen = st;
+    $("restoremsg").textContent = from + ": " + summarize(st) + ". You have now: " + summarize(state) + ".";
+    $("restorego").hidden = false;
+  }
+  function adopt() {
+    accrue();
+    state = { answers: chosen.answers || {}, questions: chosen.questions || {} };
+    at = frontier();
+    ci = firstOpen(QS[at]);
+    shownAt = null;
+    save();
+    $("restoredialog").close();
+    draw();
+  }
+  $("restore").addEventListener("click", async () => {
+    $("menu").hidePopover();
+    chosen = null;
+    $("restorego").hidden = true;
+    $("restoremsg").textContent = "";
+    $("restorefile").value = "";
+    $("candidates").replaceChildren();
+    $("restoredialog").showModal();
+    if (!COLLECTOR) return;
+    const note = el("p", { textContent: "Looking for a copy on the lab machine." });
+    $("candidates").append(note);
+    try {
+      const res = await fetch(collectorUrl("/state/" + ME + "/restore"));
+      if (res.status === 404) { note.textContent = "The lab machine has no copy yet."; return; }
+      if (!res.ok) throw new Error("HTTP " + res.status);
+      const snap = await res.json();
+      if (snap.order_hash !== DATA.order_hash) throw new Error("it uses a different question order");
+      const b = el("button", { className: "btn cand" }, "Copy on the lab machine", el("span", { textContent: summarize(snap.state) }));
+      b.addEventListener("click", () => offer(snap.state, "Lab machine"));
+      note.replaceWith(b);
+    } catch (e) { note.textContent = "The copy on the lab machine cannot be used: " + e.message + "."; }
+  });
+  $("restorego").addEventListener("click", adopt);
+  $("restoreclose").addEventListener("click", () => $("restoredialog").close());
+  $("restorefile").addEventListener("change", async e => {
+    const file = e.target.files && e.target.files[0];
+    if (!file) return;
+    chosen = null;
+    $("restorego").hidden = true;
+    try { offer(stateFromJsonl(await file.text()), file.name); }
+    catch (err) { $("restoremsg").textContent = "This file cannot be used: " + err.message + "."; }
+  });
+
+  // ---- collector sidecar (separate forms only)
+  // Coalesced: a save fires on every click, and one snapshot file per click would bury the status
+  // view. A refusal is reported and dropped, because localStorage already holds the work. An
+  // unreachable collector is retried with backoff.
+
+  const MIRROR_DELAY_MS = 3000, MIRROR_MAX_MS = 60000;
+  let mirrorTimer = null, mirrorDirty = false, mirrorDelay = MIRROR_DELAY_MS;
+  const collectorUrl = path => COLLECTOR.url + path + "?token=" + encodeURIComponent(COLLECTOR.token);
+  const snapshot = () => ({ annotator_id: ME, order_hash: DATA.order_hash, saved_at: state.saved_at || null, state });
+  function mirror(delay) {
+    if (!COLLECTOR) return;
+    mirrorDirty = true;
+    if (mirrorTimer === null) mirrorTimer = setTimeout(flushMirror, delay ?? MIRROR_DELAY_MS);
+  }
+  async function flushMirror() {
     mirrorTimer = null;
-    mirrorDelay = MIRROR_DELAY_MS;
-    mirror(0);
-  });
-}
-document.getElementById("restoreclose").addEventListener("click", closeRestore);
-document.getElementById("restorefile").addEventListener("change", async (ev) => {
-  const file = ev.target.files && ev.target.files[0];
-  if (!file) return;
-  try {
-    const text = await file.text();
-    const st = file.name.endsWith(".json") ? JSON.parse(text) : stateFromJsonl(text);
-    if (!confirm("Replace this browser's copy with " + file.name + "?\n\n" + summarize(st.state || st))) return;
-    adopt(st);
-  } catch (e) {
-    alert("Could not read that file: " + e.message);
+    if (!mirrorDirty) return;
+    mirrorDirty = false;
+    try {
+      // text/plain keeps this a CORS-simple request, so a file:// form needs no preflight.
+      const res = await fetch(collectorUrl("/state/" + ME), {
+        method: "POST", headers: { "Content-Type": "text/plain;charset=UTF-8" }, body: JSON.stringify(snapshot())
+      });
+      mirrorDelay = MIRROR_DELAY_MS;
+      $("sync").textContent = res.ok ? "Backed up" : "Backup refused (HTTP " + res.status + ")";
+    } catch (e) {
+      $("sync").textContent = "No backup, working offline";
+      mirror(mirrorDelay);
+      mirrorDelay = Math.min(mirrorDelay * 2, MIRROR_MAX_MS);
+    }
   }
-  ev.target.value = "";
-});
+  if (COLLECTOR) {
+    mirror(0);
+    addEventListener("beforeunload", () => {
+      if (mirrorDirty) navigator.sendBeacon(collectorUrl("/state/" + ME),
+        new Blob([JSON.stringify(snapshot())], { type: "text/plain;charset=UTF-8" }));
+    });
+    addEventListener("online", () => {
+      if (!mirrorDirty) return;
+      clearTimeout(mirrorTimer);
+      mirrorTimer = null;
+      mirrorDelay = MIRROR_DELAY_MS;
+      mirror(0);
+    });
+  }
 
-render();
+  draw();
+  if (first) openGuide();
+}
 </script>
 </body>
 </html>

@@ -11,9 +11,10 @@ things that ADR-0016 made load-bearing, and nothing else:
    spans. System, model and run identity live in a separate keyfile, joined at scoring time.
    The primary annotator is the author; without this, α measures the author's memory.
 
-Everything else is deliberately absent. `render_form()` emits one self-contained HTML file per
-annotator that stores progress in `localStorage` and downloads JSONL; it needs no server to be
-usable. ADR-0016 says a static form suffices and that this is "not a licence to build a tool";
+Everything else is deliberately absent. `render_form()` emits one self-contained HTML file, for
+one annotator or shared by all three (ADR-0023), that stores progress in `localStorage` and
+downloads JSONL; it needs no server to be usable. `render_markdown()` emits the same content as a
+Markdown sheet. ADR-0016 says a static form suffices and that this is "not a licence to build a tool";
 a *dashboard* would let one annotator see another's judgements before finishing, which §4 forbids.
 
 What the form does have, when `collector_url` is passed, is a **write-mostly sidecar**: every save
@@ -31,6 +32,7 @@ from __future__ import annotations
 
 import json
 import random
+import re
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Iterable, Sequence
@@ -38,11 +40,112 @@ from typing import Any, Iterable, Sequence
 from .config import canonical_hash
 from .schema import Claim, HumanLabel, QueryRecord, SupportLabel
 
-# The date the annotation window opens (ROADMAP.md). Seeds in this repo record *when* a draw
-# became immutable, the same convention as `data.SPLIT_SEED`.
-ANNOTATION_SEED = 20260907
+# The date the annotation restart was drawn (ADR-0023). Seeds in this repo record *when* a draw
+# became immutable, the same convention as `data.SPLIT_SEED`. The first pass used 20260907; a new
+# seed gives new unit ids and a new order hash, so a label from the discarded pass cannot join.
+ANNOTATION_SEED = 20261227
 
 TEMPLATE_PATH = Path(__file__).resolve().parent / "annotate.html"
+
+# ---- What the annotator reads -----------------------------------------------------------------
+# One source for the form and for the Markdown sheet, so the two cannot say different things.
+# These strings are embedded in the blinded payload: they must not name a system or a run.
+
+LABEL_DEFINITIONS: tuple[tuple[str, str], ...] = (
+    ("SUPPORTED", "The evidence says the whole claim."),
+    ("PARTIAL", "It says only part of the claim, or says it more weakly or more narrowly."),
+    ("NOT_SUPPORTED", "It does not address the claim."),
+    ("CONTRADICTED", "It says the opposite of the claim."),
+)
+
+VALIDITY_OPTIONS: tuple[tuple[str, str], ...] = (
+    ("Well-formed", "A complete statement that can be checked on its own."),
+    ("Not well-formed", "A fragment, a question, two claims in one, or an unclear \u201cit\u201d or \u201cthis\u201d."),
+)
+
+PROMPTS: dict[str, str] = {
+    "validity": "Is the claim well-formed?",
+    "span": "Does the highlighted text support the claim?",
+    "union": "All the evidence together",
+    "union_hint": "Read every highlight as one piece of evidence, then judge the claim again.",
+    "union_single": "There is only one piece of evidence, so this follows your answer above. Change it if you need to.",
+    "notes": "Notes (optional)",
+    "empty_claim": "(This claim is empty.)",
+}
+
+GUIDE: tuple[dict[str, Any], ...] = (
+    {
+        "title": "The one rule",
+        "text": [
+            "Judge what the highlighted text says, not what is true. Use no outside knowledge.",
+            "A claim can be false but SUPPORTED, because the text says it. A claim can be true but "
+            "NOT_SUPPORTED, because the text does not say it.",
+        ],
+    },
+    {
+        "title": "The four tags",
+        "table": {"head": ["Tag", "Meaning"], "rows": [list(row) for row in LABEL_DEFINITIONS]},
+        "text": [
+            "The hard choice is SUPPORTED or PARTIAL. Use PARTIAL when the text does not carry the "
+            "whole claim. If you cannot decide between two tags, pick the weaker one and say why in "
+            "the notes.",
+        ],
+    },
+    {
+        "title": "Examples",
+        "table": {
+            "head": ["Claim", "Highlighted text", "Tag", "Why"],
+            "rows": [
+                ["Metformin reduced HbA1c by 1.2%.", "Metformin reduced HbA1c by 1.2% at 12 weeks.",
+                 "SUPPORTED", "The whole claim is there."],
+                ["Metformin reduced HbA1c by 1.2%.", "Metformin reduced HbA1c.",
+                 "PARTIAL", "The number is missing."],
+                ["Metformin reduced HbA1c by 1.2%.", "Metformin reduced HbA1c by 0.4%.",
+                 "PARTIAL", "A smaller effect is weaker, not opposite."],
+                ["Metformin reduced HbA1c in all adults.", "Metformin reduced HbA1c in adults over 65.",
+                 "PARTIAL", "The group is narrower than the claim."],
+                ["Metformin reduced HbA1c.", "No effect on weight was observed.",
+                 "NOT_SUPPORTED", "It is about a different result."],
+                ["Metformin reduced HbA1c.", "Metformin did not reduce HbA1c.",
+                 "CONTRADICTED", "It says the opposite."],
+            ],
+        },
+    },
+    {
+        "title": "Three things to watch for",
+        "text": [
+            "Numbers: a different dose, duration, percentage or sample size is a different statement.",
+            "Groups: \u201cin adults\u201d and \u201cin all patients\u201d are part of the claim.",
+            "Strength: \u201cmay reduce\u201d is not \u201creduces\u201d, and \u201cwas associated with\u201d is not \u201ccauses\u201d.",
+        ],
+    },
+    {
+        "title": "Well-formed or not",
+        "text": [
+            "This asks only whether the sentence can be checked on its own. It is not about support. "
+            "Always answer the evidence questions as well, even for a claim that is not well-formed.",
+            "A claim that says the passages do not answer the question is well-formed.",
+        ],
+    },
+    {
+        "title": "All the evidence together",
+        "text": [
+            "Some claims have two or three pieces of evidence. After you judge each one, read them "
+            "as one text and judge the claim again. Two PARTIAL pieces can add up to SUPPORTED: one "
+            "gives the dose and the other gives the result.",
+        ],
+    },
+    {
+        "title": "Working on a shared computer",
+        "text": [
+            "Pick only your own name, and use Switch person when you stop. Do not look at another "
+            "person\u2019s answers, and do not discuss a claim or its tag until all three of you have "
+            "finished. Questions about the rules are welcome.",
+            "Work in the order given. Your answers are saved in this browser after every click. "
+            "Download a copy at the end of every session, and do not clear the browser data.",
+        ],
+    },
+)
 
 #: Row types in an annotator's exported JSONL. Question rows are what make a partial pass
 #: separable from a half-finished question (ADR-0016 §2).
@@ -219,14 +322,30 @@ def snapshot_summary(state: dict, total_questions: int) -> dict:
 
 def tasks_to_payload(
     tasks: Sequence[QuestionTask],
-    annotator_id: str,
+    annotator_id: str | Sequence[str],
     *,
     seed: int,
     collector_url: str | None = None,
 ) -> dict:
-    """The JSON the form is built around. Contains no system, model or run identity."""
+    """The JSON the form is built around. Contains no system, model or run identity.
+
+    One id gives a form for that annotator only. A sequence of ids gives the shared form
+    (ADR-0023): the annotator is chosen when the form opens, and each pass is stored under its
+    own key. A shared form cannot mirror to the collector, because it would have to carry every
+    annotator's token (ADR-0017 §3).
+    """
+    shared = None if isinstance(annotator_id, str) else list(annotator_id)
+    if shared is not None and collector_url:
+        raise ValueError("a shared form cannot use a collector: it would carry every token")
+    if shared is not None and (not shared or len(set(shared)) != len(shared)):
+        raise ValueError(f"a shared form needs distinct annotator ids, got {shared}")
     return {
-        "annotator_id": annotator_id,
+        "annotator_id": annotator_id if shared is None else None,
+        "annotators": shared,
+        "labels": [list(row) for row in LABEL_DEFINITIONS],
+        "validity": [list(row) for row in VALIDITY_OPTIONS],
+        "prompts": PROMPTS,
+        "guide": list(GUIDE),
         "seed": seed,
         "order_hash": canonical_hash([t.question_uid for t in tasks]),
         # Only this annotator's token, so one form can never read another's state (§4).
@@ -267,7 +386,7 @@ def tasks_to_payload(
 
 def render_form(
     tasks: Sequence[QuestionTask],
-    annotator_id: str,
+    annotator_id: str | Sequence[str],
     *,
     seed: int = ANNOTATION_SEED,
     collector_url: str | None = None,
@@ -283,6 +402,70 @@ def render_form(
     # `</script` inside a string literal would close the tag early; nothing else can escape it.
     blob = json.dumps(payload, ensure_ascii=False).replace("</", "<\\/")
     return template.replace("__TASKS_JSON__", blob)
+
+
+_MD_SPECIAL = re.compile(r"([\\`*_<\[\]~$&|])")
+_MD_LINE_START = re.compile(r"^(\s*)([#>+-]|\d+[.)])", re.MULTILINE)
+
+
+def _md(text: str) -> str:
+    """Escape corpus text so Markdown shows it exactly as the form does."""
+    return _MD_SPECIAL.sub(r"\\\1", text)
+
+
+def _md_block(text: str) -> str:
+    """The same, for text that starts a line, where `-` or `1.` would open a list."""
+
+    def guard(m: re.Match[str]) -> str:
+        lead, token = m.groups()
+        return f"{lead}{token[:-1]}\\{token[-1]}"
+
+    return _MD_LINE_START.sub(guard, _md(text))
+
+
+def _md_options(options: Sequence[Sequence[str]]) -> list[str]:
+    return [f"- [ ] **{_md(name)}**: {_md(meaning)}" for name, meaning in options]
+
+
+def render_markdown(tasks: Sequence[QuestionTask]) -> str:
+    """The form's content as one Markdown sheet: guide, questions, claims, evidence and tags.
+
+    Built from the same tasks and the same strings as the form. It is a reading copy; labels are
+    recorded in the form. Blinded like the form, so it is safe to show an annotator.
+    """
+    out: list[str] = ["# Claim labelling sheet", ""]
+    claims = sum(len(t.claims) for t in tasks)
+    out += [f"{len(tasks)} questions, {claims} claims.", "", "## Guide", ""]
+    for section in GUIDE:
+        out += [f"### {_md(section['title'])}", ""]
+        if table := section.get("table"):
+            out.append("| " + " | ".join(_md(c) for c in table["head"]) + " |")
+            out.append("|" + "---|" * len(table["head"]))
+            out += ["| " + " | ".join(_md(c) for c in row) + " |" for row in table["rows"]]
+            out.append("")
+        for paragraph in section.get("text", ()):
+            out += [_md_block(paragraph), ""]
+
+    for t in tasks:
+        out += ["---", "", f"## Question {t.order_index + 1} of {len(tasks)}", ""]
+        out += [_md_block(t.question), ""]
+        for ci, claim in enumerate(t.claims, start=1):
+            out += [f"### Question {t.order_index + 1}, claim {ci} of {len(t.claims)}", ""]
+            out += [f"**Claim:** {_md(claim.text.strip() or PROMPTS['empty_claim'])}", ""]
+            out += [f"**{PROMPTS['validity']}**", "", *_md_options(VALIDITY_OPTIONS), ""]
+            for si, span in enumerate(claim.spans, start=1):
+                text = span.passage_text
+                a = max(0, min(span.char_start, len(text)))
+                b = max(a, min(span.char_end, len(text)))
+                body = _md_block(text[:a]) if a else ""
+                body += f"<mark><b>{_md(text[a:b])}</b></mark>{_md(text[b:])}"
+                out += [f"**Evidence {si} of {len(claim.spans)}**", ""]
+                out += ["\n".join(f"> {line}" for line in body.split("\n")), ""]
+                out += [f"**{PROMPTS['span']}**", "", *_md_options(LABEL_DEFINITIONS), ""]
+            hint = PROMPTS["union_single"] if len(claim.spans) == 1 else PROMPTS["union_hint"]
+            out += [f"**{PROMPTS['union']}**", "", _md(hint), "", *_md_options(LABEL_DEFINITIONS), ""]
+            out += [f"**{PROMPTS['notes']}:**", ""]
+    return "\n".join(out)
 
 
 def read_labels(path) -> tuple[list[dict], list[dict]]:
@@ -344,6 +527,16 @@ def common_prefix(*passes: Sequence[dict]) -> list[str]:
         prefix.append(uids.pop())
         index += 1
     return prefix
+
+
+def split_by_annotator(rows: Iterable[dict]) -> dict[str, list[dict]]:
+    """One pass per annotator, from the shared form's combined export (ADR-0023)."""
+    out: dict[str, list[dict]] = {}
+    for row in rows:
+        out.setdefault(row["annotator_id"], []).append(row)
+    return out
+
+
 def ingest_annotations(
     label_files: Sequence[Path | str | list[dict]] | Path | str | list[dict],
     keyfile: Sequence[dict] | Path | str,

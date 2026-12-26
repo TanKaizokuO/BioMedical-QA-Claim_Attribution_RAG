@@ -7,6 +7,7 @@ break, invalidate G4 after 30–49 annotator-hours have already been spent.
 from __future__ import annotations
 
 import json
+import re
 import sys
 from pathlib import Path
 
@@ -22,7 +23,9 @@ from biomedqa.annotate import (
     ingest_annotations,
     question_order,
     render_form,
+    render_markdown,
     snapshot_summary,
+    split_by_annotator,
     tasks_to_payload,
 )
 from biomedqa.schema import Citation, Claim, QueryRecord, RetrievedPassage, SupportLabel, System
@@ -238,6 +241,92 @@ def test_snapshot_summary_of_an_untouched_pass_projects_nothing():
         "questions_started": 0, "questions_complete": 0, "questions_total": 250,
         "claims_labeled": 0, "active_s": 0.0, "projected_h": 0.0,
     }
+
+# --------------------------------------------------------------- shared form and sheet (ADR-0023)
+
+
+def payload_of(html: str) -> dict:
+    return json.loads(html.split('type="application/json">')[1].split("</script>")[0].replace("<\\/", "</"))
+
+
+def unescape_md(text: str) -> str:
+    return re.sub(r"\\([^A-Za-z0-9\s])", r"\1", text)
+
+
+def test_shared_form_offers_every_annotator_and_names_none():
+    tasks, _ = build_tasks(corpus())
+    html = render_form(tasks, ["a1", "a2", "a3"])
+    payload = payload_of(html)
+    assert payload["annotators"] == ["a1", "a2", "a3"]
+    assert payload["annotator_id"] is None and payload["collector"] is None
+    assert payload["order_hash"] == tasks_to_payload(tasks, "a1", seed=1)["order_hash"]
+    blob = html.split('type="application/json">')[1].split("</script>")[0]
+    for leak in ("joint", "post_hoc", "vanilla", "run-", "claim_id", "system"):
+        assert leak not in blob
+
+
+def test_shared_form_refuses_a_collector_and_repeated_ids():
+    tasks, _ = build_tasks(corpus())
+    with pytest.raises(ValueError, match="collector"):
+        render_form(tasks, ["a1", "a2"], collector_url="http://box:8811")
+    with pytest.raises(ValueError, match="distinct"):
+        render_form(tasks, ["a1", "a1"])
+
+
+def test_sheet_carries_everything_in_the_form_in_the_same_order():
+    r = record("q0", System.JOINT)
+    nasty = "1. P<0.05 for *IL_6* [95% CI] & `x` | $5 ~ a\\b. - Next"
+    r.question = "- Is " + nasty
+    r.retrieved[0].text = nasty
+    r.claims[0].text = "# " + nasty
+    r.claims[0].citations = [
+        Citation(passage_id="p1", char_start=3, char_end=9),
+        Citation(passage_id="p1", char_start=0, char_end=len(nasty)),
+    ]
+    tasks, _ = build_tasks([r, *corpus(3)[2:]])
+    payload = payload_of(render_form(tasks, ["a1", "a2", "a3"]))
+    sheet = unescape_md(render_markdown(tasks))
+
+    expected: list[str] = []
+    for section in payload["guide"]:
+        expected.append(section["title"])
+        for row in section.get("table", {}).get("rows", []):
+            expected += row
+        expected += section.get("text", [])
+    prompts = payload["prompts"]
+    for question in payload["questions"]:
+        expected.append(question["question"])
+        for claim in question["claims"]:
+            expected += [claim["text"], prompts["validity"], *(c for o in payload["validity"] for c in o)]
+            for span in claim["spans"]:
+                t, a, b = span["passage_text"], span["char_start"], span["char_end"]
+                expected.append(f"{t[:a]}<mark><b>{t[a:b]}</b></mark>{t[b:]}")
+                expected += [prompts["span"], *(c for o in payload["labels"] for c in o)]
+            hint = "union_single" if len(claim["spans"]) == 1 else "union_hint"
+            expected += [prompts["union"], prompts[hint], *(c for o in payload["labels"] for c in o)]
+            expected.append(prompts["notes"])
+    at = 0
+    for piece in expected:
+        found = sheet.find(piece, at)
+        assert found >= 0, f"missing from the sheet, or out of order: {piece!r}"
+        at = found + len(piece)
+
+
+def test_sheet_is_blinded():
+    records = corpus()
+    tasks, _ = build_tasks(records)
+    sheet = render_markdown(tasks)
+    for leak in ("joint", "post_hoc", "vanilla", "run-", "claim_id", "system"):
+        assert leak not in sheet
+
+
+def test_combined_export_splits_into_passes():
+    rows = [{**q(i, uid), "annotator_id": a} for a, uids in
+            (("a1", "abc"), ("a2", "ab"), ("a3", "abc")) for i, uid in enumerate(uids)]
+    passes = split_by_annotator(rows)
+    assert list(passes) == ["a1", "a2", "a3"]
+    assert common_prefix(*passes.values()) == ["a", "b"]
+
 
 # --- ingest_annotations tests ---------------------------------------------------------------------
 

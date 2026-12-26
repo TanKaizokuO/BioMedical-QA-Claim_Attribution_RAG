@@ -3,6 +3,11 @@
 **Status:** normative for any annotation interface used in this project · **Written:** 2026-08-13
 **Governed by:** ADR-0006, ADR-0011 §2, ADR-0016, ADR-0017 · **Vocabulary:** `CONTEXT.md`
 
+> **2026-12-27 (ADR-0023):** the form in use is one shared file for all three annotators. Its payload
+> has `annotators` (the list of ids) and `annotator_id: null`, no collector, and the guide text and
+> label meanings. It downloads one combined JSONL; `split_by_annotator()` gives the three passes. Every
+> rule below still holds for each pass.
+
 This document specifies the **annotation interface** as a replaceable component: what it is given,
 what it must return, and the properties that gate **G4** depends on. It exists because the
 interface is being built separately from this repository.
@@ -51,7 +56,7 @@ input. Reference producer: `biomedqa.annotate.tasks_to_payload`, embedded by `re
 ```jsonc
 {
   "annotator_id": "a1",
-  "seed": 20260907,
+  "seed": 20261227,
   "order_hash": "9f1c2ab30d44",        // 12 hex chars; identical in all three payloads
   "collector": {                       // null when built without a collector
     "url": "http://a4000.local:8811",
@@ -340,7 +345,8 @@ Generate a payload to develop against:
 uv run python scripts/build_annotation_ui.py --records <records.jsonl> --out /tmp/annotation
 ```
 
-It writes `annotate_a1.html`, `annotate_a2.html`, `annotate_a3.html` and `keyfile.jsonl`, and
+It writes `annotate.html`, `annotation_sheet.md` and `keyfile.jsonl` (with `--separate`, one form per
+annotator), and
 prints the shared `order_hash`. The payload is the JSON inside `<script id="tasks">` of any form.
 
 ---
