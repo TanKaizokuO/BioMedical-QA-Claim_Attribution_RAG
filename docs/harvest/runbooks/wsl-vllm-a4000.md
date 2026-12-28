@@ -1,6 +1,6 @@
 # Runbook — vLLM on the A4000 (Windows host, WSL2 guest)
 
-**Verified end-to-end 2026-08-04** on `DESKTOP-5C6NFL8`. Reproduces a working vLLM server from a
+**Verified end-to-end 2026-08-04** on Box A. Reproduces a working vLLM server from a
 bare Windows install. Every step below was executed; nothing here is inferred.
 
 See [ADR-0008](../../adr/0008-a4000-is-a-windows-box-vllm-runs-in-wsl2.md) for *why* this shape.

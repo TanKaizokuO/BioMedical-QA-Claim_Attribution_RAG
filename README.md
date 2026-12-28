@@ -266,7 +266,7 @@ backend is a network boundary, not an import.
 
 ### Two A4000 boxes, one of them the box of record ([`docs/adr/0022-second-a4000-is-a-shared-linux-box-ssh-replaces-copy-paste.md`](docs/adr/0022-second-a4000-is-a-shared-linux-box-ssh-replaces-copy-paste.md))
 
-Both machines carry an RTX A4000 (16 GB). `DESKTOP-5C6NFL8` runs vLLM under WSL2 and produced every
+Both machines carry an RTX A4000 (16 GB). Box A runs vLLM under WSL2 and produced every
 committed generation artifact, so it stays the generation box of record; the second box is native
 Ubuntu, shared with its owner, and takes verifier, scoring and index work. Wall-clock numbers name
 their host and are never compared across the two. Access and inventory:

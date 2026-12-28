@@ -146,7 +146,7 @@ This document lists the upcoming targets for the project. The project uses evide
 ## 12. Second A4000 Box Preparation
 
 **Target Date:** Before the Gate G3 timing run (September 20, 2026) — **late 5 days on September 25, 2026.** Box B did not answer on SSH or ping on September 25, 2026.
-**Context:** A second A4000 box is available from 2026-09-08. The box is `user-DIT400TR-55RL` (alias `a4000-linux`, 172.16.84.58). It has Ubuntu 22.04, a native RTX A4000 (driver 590.48.01), 64 threads, 125 GB of RAM, and 572 GB of free disk. Both boxes accept key-based SSH from the agent environment. ADR-0022 gives the rules: box A stays the generation box of record, box B takes verifier, scoring, and index work, and every timing names its box. The owner of box B also uses it, so the GPU is not exclusive.
+**Context:** A second A4000 box is available from 2026-09-08. It is Box B (alias `a4000-linux`). It has Ubuntu 22.04, a native RTX A4000 (driver 590.48.01), 64 threads, 125 GB of RAM, and 572 GB of free disk. Both boxes accept key-based SSH from the agent environment. ADR-0022 gives the rules: box A stays the generation box of record, box B takes verifier, scoring, and index work, and every timing names its box. The owner of box B also uses it, so the GPU is not exclusive.
 
 * **Install the Toolchain:** You must install `uv` on box B and make a project checkout from `origin/main`. The box has no `uv`, no CUDA toolkit, and no project checkout.
 * **Verify the Checkout:** You must run `uv run python -m pytest tests/ -q` on box B and confirm that the suite passes there.

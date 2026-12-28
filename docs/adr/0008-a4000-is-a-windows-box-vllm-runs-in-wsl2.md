@@ -8,7 +8,7 @@ ADR-0004 decided the generator is "a local 8B AWQ model on the A4000" and `pypro
 that vLLM is a **network boundary, not an import**. Both are silent on the host OS, because it was
 assumed to be Linux.
 
-On first access (2026-08-04) the box turned out to be **Windows** — `DESKTOP-5C6NFL8`, RTX A4000 in
+On first access (2026-08-04) the box turned out to be **Windows** — Box A, RTX A4000 in
 **WDDM mode with a display attached**, driver 582.08 (CUDA 13.0 ceiling), no WSL installed. vLLM
 publishes no Win32 wheels and does not support Windows natively.
 
