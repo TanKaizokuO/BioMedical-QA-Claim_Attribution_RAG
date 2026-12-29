@@ -4,7 +4,7 @@ A biomedical question-answering system that answers as a set of atomic, decontex
 each attributed to the retrieved passage(s) that support it, with a lightweight faithfulness
 verifier. Evaluation leads on attribution quality and faithfulness; accuracy is secondary.
 
-## The result
+## The result so far (dev split, automatic judge)
 
 **Joint per-claim grounding — generating claims and their citations in one call — beats post-hoc
 attribution on citation F1 by +0.140, 95% CI [+0.075, +0.207].** The interval excludes zero on a
@@ -21,10 +21,25 @@ joint grounding changes *whether a claim ends up supported by what was cited*, n
 citations it emits are relevant. The gap is not an artifact of joint emitting shorter claims:
 standardizing on claim length **widens** it to +0.150 [+0.079, +0.224].
 
-Measured on 100 held-out PubMedQA dev questions against a ~2M-abstract PubMed distractor pool,
-with both arms under identical guided decoding and no granularity target in either prompt
-(run `generate_fp05_n100_guided_v4`, git `054ec6b`, config `1.5.0`). Joint clean-parse rate
+Measured on the 100 PubMedQA dev questions, which were also used to develop the prompts, against a
+~2M-abstract PubMed distractor pool, with both arms under identical guided decoding and no
+granularity target in either prompt (run `generate_fp05_n100_guided_v4`, git `054ec6b`, config `1.5.0`). Joint clean-parse rate
 97/100. Full write-up: [`docs/harvest/joint_citation_f1_fp05_guided_v4.md`](docs/harvest/joint_citation_f1_fp05_guided_v4.md).
+
+**How to read this number.** It is a development result, not a final one.
+
+- **It is the largest gap of the nine dev runs scored with MiniCheck.** The other eight range from
+  +0.009 to +0.111, and four of those eight intervals include zero.
+- **Three runs came before it**, with earlier prompt or decoding settings: +0.011, +0.009 and
+  +0.108. In the first two, the joint arm did not yet have guided decoding.
+  An earlier, weaker judge scored the first of them at -0.081, in favour of post-hoc.
+- **Five runs came after it** (`v5`-`v9`): +0.056 to +0.111. Each added a claim-length target to the
+  joint prompt after citation F1 had been seen, which the project's own rules forbid, so they are
+  void as evidence and the prompt was reverted to the `v4` state. All five are listed in
+  [section 4 of the write-up](docs/harvest/joint_citation_f1_fp05_guided_v4.md#4-comparison-across-the-guided-runs).
+- **The judge is a model**, MiniCheck. Human annotation is still in progress.
+- **No run on the 400-question test split is in this repository yet.** That run, with human
+  labels, is the one that can confirm or overturn this result.
 
 The retrieval cascade underneath it, on the same 100 questions:
 
@@ -162,17 +177,15 @@ All three use the same retriever, generator, and citation cap (≤ 3 citations p
 | Gate | Condition | Status |
 |---|---|---|
 | G0 | Generator bake-off: choose the local model | Passed (Llama 3.1 8B AWQ selected) |
-| G1 | Retrieval hit@10 ≥ 0.90, Wilson lower > 0.85 | Passed (hit@10 = 0.94 on 100-q dev) |
-| G2 | Joint citation F1 > post-hoc, 95% CI excludes zero | Ongoing — human annotation pending |
+| G1 | Retrieval hit@10 ≥ 0.90, Wilson lower > 0.85 | Failed at the original k = 5; passed at k = 10 (hit@10 = 0.94 on 100-q dev) |
+| G2 | Joint citation F1 > post-hoc, 95% CI excludes zero | Met on dev with MiniCheck; test split and human labels pending |
 | G3 | MiniCheck AUROC ≥ 0.75 against gold labels | Pending human labels |
 | G4 | Inter-annotator α ≥ 0.6 (binary collapse, Krippendorff) | Pending annotation |
 
-Gates are not adjusted after measurement. The escalation ladder for a failing G1 ends at relaxing
-to hit@10 and reporting it as conditional attribution — it does not include moving the threshold
-(ADR-0015).
-
-G1 was originally set at k = 5. The full cascade reached hit@5 = 0.86 (Wilson lower 0.7786),
-failing the gate. The gate was relaxed to k = 10 (ADR-0015), where hit@10 = 0.94 passes.
+One gate was changed after measurement. G1 was originally set at k = 5, and the full cascade failed
+it with hit@5 = 0.86 (Wilson lower 0.7786). It was then relaxed to k = 10, where hit@10 = 0.94
+passes. Relaxing k was the documented last step for a failing G1, and the 0.90 and 0.85 thresholds
+did not move (ADR-0015).
 
 ### What is measured
 
@@ -219,7 +232,7 @@ analysis and an annotator cannot be re-run (ADR-0006, ADR-0016).
 ## Committed results
 
 The following numbers come from `docs/harvest/` and represent the current state of the dev split
-(100 questions). Human annotation is not yet complete; G2, G3, and G4 remain open.
+(100 questions). Human annotation is not yet complete. G2 is met on dev only; G3 and G4 remain open.
 
 **Retrieval — Table 1 (100-question dev split, `pubmed-2m-v1` corpus)**
 
@@ -242,7 +255,8 @@ Source: `docs/harvest/table1_rows_1_4.json`, `docs/harvest/chunker_pool_eval.jso
 
 Source: `docs/harvest/generate_fp05_n100_guided_v4.citation_f1.minicheck.json` (99 paired queries).
 The gap excludes zero at 95% confidence (question-clustered bootstrap, 10,000 iterations). This is a
-dev-split result measured before human annotation; G2's gate runs on the test split with human labels.
+dev-split result measured before human annotation, and the largest of nine dev runs (see
+[how to read this number](#the-result-so-far-dev-split-automatic-judge)). No test-split run exists here yet.
 
 **Parity (granularity fairness diagnostic, parity_iter1b)**
 
@@ -348,7 +362,8 @@ the reference for that measurement.
 | Scoring — retrieval, citation, calibration, cost, agreement, accuracy, granularity, abstention | Complete |
 | Scoring — strata (Table 5) | Not yet implemented (W10) |
 | Human annotation | In progress |
-| G2 gate (citation F1 on test split with human labels) | Pending annotation |
+| G2 gate (citation F1 on dev, MiniCheck) | Met on `v4` |
+| Confirmation of G2 on the test split with human labels | Pending annotation |
 | G3 gate (AUROC with human labels) | Pending annotation |
 | G4 gate (inter-annotator agreement) | Pending annotation |
 
