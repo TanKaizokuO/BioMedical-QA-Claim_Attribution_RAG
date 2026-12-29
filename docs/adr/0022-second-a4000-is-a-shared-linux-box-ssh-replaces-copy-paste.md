@@ -5,7 +5,7 @@ premise of** ADR-0017 (it does not overturn either)
 
 ## Context
 
-ADR-0008 recorded one machine: `DESKTOP-5C6NFL8`, Windows, RTX A4000 in WDDM mode, vLLM inside
+ADR-0008 recorded one machine: Box A, Windows, RTX A4000 in WDDM mode, vLLM inside
 WSL2. Everything downstream — the `gpu_idle_confirmed` manifest field, Table 4's wall clock,
 ADR-0017's "the A4000 is copy-paste only from the agent environment", and `CLAUDE.md`'s one-line
 command rule — was written for a single box reached by a human with a clipboard.
@@ -22,7 +22,7 @@ transcript in [`docs/harvest/runbooks/a4000-boxes-access.md`](../harvest/runbook
 | | **Box A** | **Box B** |
 |---|---|---|
 | Alias | `vllm-box` | `a4000-linux` |
-| Host | `DESKTOP-5C6NFL8` · 172.16.84.110 | `user-DIT400TR-55RL` · 172.16.84.58 |
+| Host | Box A (`vllm-box`) | Box B (`a4000-linux`) |
 | OS | Windows 10 19045.6466; WSL2 Ubuntu-24.04 (Stopped) | Ubuntu 22.04.2, kernel 6.8.0-101, **native** |
 | GPU | RTX A4000, 16376 MiB, **WDDM, display attached** | RTX A4000, 16376 MiB, **display attached** (293 MiB idle) |
 | Driver | 582.08 (CUDA 13.0 ceiling) | 590.48.01 |

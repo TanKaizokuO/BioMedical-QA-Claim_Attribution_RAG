@@ -15,8 +15,7 @@ See [ADR-0022](../../adr/0022-second-a4000-is-a-shared-linux-box-ssh-replaces-co
 | | **Box A** | **Box B** |
 |---|---|---|
 | SSH alias | `vllm-box` | `a4000-linux` |
-| Address | `user@172.16.84.110` | `user@172.16.84.58` |
-| Hostname | `DESKTOP-5C6NFL8` | `user-DIT400TR-55RL` |
+| Address | `SSH_HOST_1` in `.env.local` | `SSH_HOST_2` in `.env.local` |
 | OS | Windows 10 19045.6466 (WSL2 Ubuntu-24.04, **Stopped**) | Ubuntu 22.04.2, kernel 6.8.0-101 |
 | Default remote shell | `cmd.exe` | `bash` |
 | GPU / driver | RTX A4000 16376 MiB / 582.08 | RTX A4000 16376 MiB / 590.48.01 |
@@ -24,7 +23,7 @@ See [ADR-0022](../../adr/0022-second-a4000-is-a-shared-linux-box-ssh-replaces-co
 | Free disk | 743 GB on `C:` | 572 GB on `/` |
 | Role | generation box of record (vLLM) | CPU/storage + idle GPU; **no project checkout yet** |
 
-Both are on the rater LAN (`172.16.84.0/24`), which is the premise ADR-0017 relies on.
+Both are on the rater LAN, which is the premise ADR-0017 relies on.
 
 ## Credentials
 
@@ -36,14 +35,14 @@ or an issue.** After the key install below, the passwords are needed only for `s
 
 ```
 Host vllm-box
-    HostName 172.16.84.110
+    HostName <SSH_HOST_1>
     User user
     ServerAliveInterval 30
     ServerAliveCountMax 6
     LocalForward 8000 127.0.0.1:8000
 
 Host a4000-linux
-    HostName 172.16.84.58
+    HostName <SSH_HOST_2>
     User user
     ServerAliveInterval 30
     ServerAliveCountMax 6
@@ -60,14 +59,14 @@ Box A already accepted the key. Box B needed it, and password auth is interactiv
 a PTY — a bare `ssh-copy-id` in a captured-output shell will hang at the prompt:
 
 ```bash
-ssh-copy-id -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_ed25519.pub user@172.16.84.58
+ssh-copy-id -o StrictHostKeyChecking=accept-new -i ~/.ssh/id_ed25519.pub user@<SSH_HOST_2>
 ```
 
 Confirmed by `Number of key(s) added: 1`, then verified non-interactively:
 
 ```bash
 ssh -o BatchMode=yes a4000-linux 'hostname; nvidia-smi --query-gpu=name --format=csv,noheader'
-# user-DIT400TR-55RL
+# <Box B hostname>
 # NVIDIA RTX A4000
 ```
 
