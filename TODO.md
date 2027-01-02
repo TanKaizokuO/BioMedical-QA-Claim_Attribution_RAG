@@ -107,8 +107,10 @@ This document lists the upcoming targets for the project. The project uses evide
 
 * ~~**Select Claim Set:** You must select the labeled claim set that gives the AUROC reading.~~ *(Completed Jan 2, 2027 — the $50$ gold questions, $526$ claims, $637$ claim-span pairs).*
 * **Measure Verifier AUROC:** You must measure the MiniCheck ($\phi$) and AlignScore AUROC on that set. *(MiniCheck: $0.882$ $[0.850, 0.913]$ on Jan 2, 2027, `docs/harvest/g3_verdict.json`. AlignScore is open).*
-* **Measure Verifier Cost:** You must measure the cost per claim of each verifier against the Opus 5.6 judge baseline (ADR-0024). *(Judge side completed Jan 2, 2027: $\$0.000896$ for each pair at list price. MiniCheck timing is open, because neither A4000 box answered).*
-* **Revise Claim C4:** You must revise C4. MiniCheck (AUROC $0.882$) does not match the judge ($0.989$): the gap is $-0.107$ $[-0.139, -0.078]$. See `docs/harvest/g3_judge_opus56.md`.
+* **Measure Verifier Cost:** You must measure the cost per claim of each verifier against the Opus 5.6 judge baseline (ADR-0024). *(Judge side completed Jan 2, 2027: $\$0.000896$ for each pair at list price. MiniCheck timing is open. The A4000 boxes are available from January 12, 2027).*
+* ~~**Revise Claim C4:** You must revise C4.~~ *(Completed Jan 2, 2027, in `research_roadmap.md` and `paper/skeleton.md`).* MiniCheck (AUROC $0.882$) does not match the judge ($0.989$): the gap is $-0.107$ $[-0.139, -0.078]$. See `docs/harvest/g3_judge_opus56.md`.
+* **Resolve Claim C2 With Human Labels:** With human labels on the 50 gold questions, the joint advantage is $+0.057$ $[-0.008, +0.122]$, which includes zero. You must decide how to get more evidence: more labelled questions, or the test split. See `docs/harvest/gold_tables.md`.
+* ~~**Fill Tables 2, 3 and 5 From The Gold Set:** You must calculate the tables with the human labels.~~ *(Completed Jan 2, 2027 — `scripts/gold_tables.py`. The MiniCheck F1 on the same 50 questions is open).*
 * **Record the Timing Host:** You must record the box that gives the verifier timing. Two A4000 boxes are available and they have the same GPU model on different substrates. You must not compare a time from one box with a time from the other box (ADR-0022 §3).
 
 ---

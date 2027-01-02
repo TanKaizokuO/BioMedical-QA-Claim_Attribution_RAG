@@ -3,7 +3,7 @@
 > **Update 2027-01-02:** the gold labels are in the repo (`docs/harvest/annotation/`, 50 questions, 526
 > claims, three annotators). **Gate G4 passes:** α 0.859 [0.818, 0.898]. **Gate G3:** AUROC 0.882
 > [0.850, 0.913] meets its bar, and the Opus 5.6 judge scores 0.989 (ADR-0024).
-> MiniCheck timing on an A4000 box is still missing, so the gate stays open.
+> MiniCheck timing on an A4000 box is still missing (boxes available from 2027-01-12), so the gate stays open.
 > ADR-0023, amendment 1, records where the labels came from. It replaces the annotation text and open
 > items 1 and 2 below.
 
@@ -19,6 +19,8 @@ four previous rounds of work had been tuning against a criterion that is not in 
 lever ADR-0009 forbids. Five joint-side granularity edits are reverted, `v5`–`v9` are void as
 evidence, and the run of record moves back to `v4`, which clears both real G2 criteria: joint valid
 parse rate **97/100** and citation-F1 delta **+0.1403 [+0.0751, +0.2066]**, excluding zero.
+**With human labels (50 gold questions, 2027-01-02) the delta is +0.057 [−0.008, +0.122], which
+includes zero** — `docs/harvest/gold_tables.md`. C2 is not established by the gold set alone.
 
 Tests: `uv run python -m pytest tests/ -q` → **571 passed, 1 skipped** in ~28 s (2026-09-25). `pyproject.toml`'s
 `pythonpath` is `["src", "scripts"]`. **Use `python -m pytest`** — bare `uv run pytest` fails with

@@ -16,6 +16,10 @@ query-clustered paired bootstrap (99 queries, 10,000 draws, seed 0).
 | recall | **0.510** | 0.362 |
 | **F1** | **0.665** | 0.525 |
 
+**Human labels give a smaller gap that is not yet conclusive.** On the 50 of these questions that three
+annotators labelled, joint F1 is 0.833 and post-hoc 0.776: +0.057, 95% CI [−0.008, +0.122], which
+includes zero. Details: [`docs/harvest/gold_tables.md`](docs/harvest/gold_tables.md).
+
 Precision is a tie; the entire contrast is recall. That is the shape the hypothesis predicts —
 joint grounding changes *whether a claim ends up supported by what was cited*, not whether the
 citations it emits are relevant. The gap is not an artifact of joint emitting shorter claims:
@@ -364,12 +368,12 @@ the reference for that measurement.
 | Human annotation | In progress |
 | G2 gate (citation F1 on dev, MiniCheck) | Met on `v4` |
 | Confirmation of G2 on the test split with human labels | Pending annotation |
-| G3 gate (AUROC with human labels) | Pending annotation |
-| G4 gate (inter-annotator agreement) | Pending annotation |
+| G3 gate (AUROC with human labels) | AUROC 0.882, passes its bar of 0.75; cost clause pending GPU timing |
+| G4 gate (inter-annotator agreement) | Passed: Krippendorff's α 0.859 |
 
 Dev-split citation F1 (MiniCheck φ): joint 0.665, post-hoc 0.525, gap +0.140 [0.075, 0.207].
-This is a pre-annotation result on 100 questions; the paper's claim rests on the test split with
-human labels.
+With human labels on 50 of those questions the gap is +0.057 [−0.008, +0.122], which includes zero; the
+paper's claim rests on the test split with human labels.
 
 ## License
 

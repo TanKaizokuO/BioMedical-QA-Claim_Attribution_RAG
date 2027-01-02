@@ -26,7 +26,7 @@ Every claim maps to exactly one table. A claim with no table is not in this pape
 | **C1** | Retrieval is adequate, so attribution is meaningful | Hybrid BM25+MedCPT+RRF+rerank vs. each ablated stage | Table 1 |
 | **C2** | **Joint claim-grounded generation attributes better than post-hoc citation** *(the headline — ADR-0002)* | Citation P/R/F1, matched retriever / generator / cap / prompt-iteration budget | Table 2 |
 | **C3** | A small local verifier detects unsupported claims usefully well | AUROC, ECE against the human gold set | Table 3 |
-| **C4** | The verifier agrees with humans about as well as humans agree with each other | Verifier vs. gold; Krippendorff's α on the overlap subset | Table 3 |
+| **C4** | The frontier judge agrees with humans about as well as humans agree with each other; **the cheap verifier does not** *(revised 2027-01-02 — the original claim was for the verifier, and the gold set refutes it)* | Verifier and judge vs. gold; Krippendorff's α against each annotator | Table 3 |
 | **C5** | It does so at a small fraction of a frontier judge's cost | Tokens, USD, wall-clock, overhead ratio | Table 4 |
 
 **Cut, and stated as cut:** C6 (accuracy) is reported as a secondary guard, not a claim. C7
@@ -127,6 +127,10 @@ generator, a ≤3-citation cap, and a matched prompt-iteration budget (reported)
 
 > **G2:** joint beats post-hoc on citation-F1 by a margin whose CI excludes zero. This is the
 > paper's central contrast — if the margin is absent, investigate before proceeding.
+>
+> **Human labels (2027-01-02):** on the 50 gold questions the gap is +0.057 [−0.008, +0.122] and includes
+> zero. This must appear beside the MiniCheck-φ result. Values for Tables 2, 3 and 5:
+> `docs/harvest/gold_tables.md`.
 >
 > **Granularity parity diagnostic and transmission result (ADR-0009):** Granularity parity is recorded
 > as a **disclosed miss**: the pooled gap is +30.8% (joint median 13.0 words/claim vs. post-hoc median 17.0

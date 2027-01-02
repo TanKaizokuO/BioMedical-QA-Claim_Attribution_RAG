@@ -93,7 +93,7 @@ is cut. An experiment serving no claim is not run.**
 | C1 | Retrieval is adequate, so attribution is meaningful | Retrieval gate: hybrid BM25+MedCPT+RRF+reranker vs. each ablated stage | **Table 1** (hit@5, recall@5, MRR, nDCG@10 + Wilson CIs) |
 | **C2** | **Joint** claim-grounded generation beats **post-hoc** citation on attribution — *headline* | Ours vs. post-hoc baseline, **same retriever, same generator, same 3-citation cap, matched prompt-iteration budget** | **Table 2** (citation precision / recall / F1, ALCE-style; strict **and** lenient) |
 | **C3** | Per-claim verification reduces hallucination — *headline* | Ours vs. vanilla RAG vs. ours−verifier | **Table 2** (hallucination rate = fraction of claims with no valid support) |
-| C4 | The cheap verifier matches the expensive judge | Verifier vs. Opus 5.6 judge on the human-gold support set; **AlignScore as a second row** | **Table 3** (AUROC, AUPRC, ECE, agreement with human) |
+| C4 | The cheap verifier ranks supported above unsupported claims usefully well, **but does not match** the expensive judge *(revised 2027-01-02: AUROC 0.882 vs 0.989; the original "matches" is refuted, `docs/harvest/g3_judge_opus56.md`)* | Verifier vs. Opus 5.6 judge on the human-gold support set; **AlignScore as a second row** | **Table 3** (AUROC, AUPRC, ECE, agreement with human) |
 | C5 | **…at low overhead** — the enabling modifier | **Tokens + \$ per query (primary)**, wall-clock secondary; ours vs. judge baseline | **Table 4** + **Fig. 3** (quality-vs-cost Pareto) |
 | C9 | The failure modes are biomedical-specific and characterized | Stratified error analysis: negation, numerics, scope/population — driven by the `CONTRADICTED` label | **Table 5** + qualitative examples |
 
@@ -733,7 +733,9 @@ BioNLP 2027. The 2027 journal extension must add substantial new material (C7, C
 
 **What decides acceptance:** every committed number is on the 100-question dev split, where the
 prompts were iterated. The Phase 5 test-split runs (≥3 seeds) and a human-label re-score of the C2
-contrast on the annotated dev questions must land before writing Results.
+contrast on the annotated dev questions must land before writing Results. *(The re-score landed
+2027-01-02: +0.057 [−0.008, +0.122] on 50 questions — same direction, not conclusive.
+`docs/harvest/gold_tables.md`.)*
 
 ---
 

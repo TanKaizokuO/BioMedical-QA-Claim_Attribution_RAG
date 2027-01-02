@@ -37,7 +37,7 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 
 from ..prompts import parity_loop_is_open
-from ..schema import Citation, Claim, QueryRecord
+from ..schema import Citation, Claim, HumanLabel, QueryRecord
 from .abstention import abstention_claims, answered_claims
 
 #: The entailment primitive: `phi(premise, hypothesis) -> bool`. The *verifier* is what is built on
@@ -180,3 +180,51 @@ def citation_f1(records: Iterable[QueryRecord], phi: Phi) -> dict:
         "n_citations": cited,
         "n_relevant_citations": good,
     }
+
+
+def _majority_supports(labels: Iterable[HumanLabel]) -> bool:
+    votes = [h.support_label.is_supporting for h in labels]
+    if not votes or 2 * sum(votes) == len(votes):
+        raise ValueError(f"no majority over {len(votes)} human labels")
+    return 2 * sum(votes) > len(votes)
+
+
+def human_phi(record: QueryRecord, *, unjudged: bool) -> Phi:
+    """φ read from the human labels of one record: the majority of the annotators' binary votes.
+
+    The form asked for each span alone and for the union. With three citations the precision rule
+    also asks for a *pair* of spans, which nobody judged. A pair holding a span that suffices alone
+    suffices, and a pair inside an insufficient union does not; `unjudged` answers the rest, so a
+    run with each value bounds the true precision. Recall never needs a pair.
+    """
+    passages = {p.passage_id: p.text for p in record.retrieved if p.text is not None}
+    known: dict[tuple[str, str], bool] = {}
+    for claim in record.claims:
+        spans = _spans(claim, passages)
+        if not spans or not claim.human_labels:
+            continue
+        union = _majority_supports(h for h in claim.human_labels if h.citation_index is None)
+        alone = [_majority_supports(h for h in claim.human_labels if h.citation_index == i) for i in range(len(spans))]
+        if len(spans) > 1:
+            for span, ok in zip(spans, alone, strict=True):
+                known[span, claim.text] = ok
+        if len(spans) > 2:
+            for i in range(len(spans)):
+                rest = [j for j in range(len(spans)) if j != i]
+                known[_concat(spans[j] for j in rest), claim.text] = any(alone[j] for j in rest) or (union and unjudged)
+        known[_concat(spans), claim.text] = union
+
+    def phi(premise: str, hypothesis: str) -> bool:
+        return known[premise, hypothesis]
+
+    return phi
+
+
+def pooled_citation_f1(rows: Iterable[dict]) -> dict[str, float]:
+    """Corpus P/R/F1 from per-record `citation_f1` rows — the counts add, so a bootstrap is cheap."""
+    rows = list(rows)
+    good, cited, answered = (sum(r[k] for r in rows) for k in ("n_relevant_citations", "n_citations", "n_answered"))
+    recalled = sum(r["recall"] * r["n_answered"] for r in rows)
+    precision = good / cited if cited else 0.0
+    recall = recalled / answered if answered else 0.0
+    return {"precision": precision, "recall": recall, "f1": _harmonic(precision, recall)}
