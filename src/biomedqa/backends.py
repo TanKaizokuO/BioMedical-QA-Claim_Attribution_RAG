@@ -1,4 +1,4 @@
-"""vLLM (local 8B AWQ on the A4000) | Anthropic (Opus 5) — **Table 4**.
+"""vLLM (local 8B AWQ on the A4000) | Anthropic (Opus 5.6) — **Table 4**.
 
 Key decisions preserved from the original stub:
 
@@ -38,7 +38,11 @@ _VLLM_TIMEOUT = 120.0
 # Update here when Anthropic changes rates; the costs.jsonl audit trail makes drift visible.
 _ANTHROPIC_PRICE: dict[str, tuple[float, float]] = {
     # model-prefix → (input $/M, output $/M)
-    "claude-opus-5":         (15.00, 75.00),
+    # First match wins, so a longer prefix must precede the one it extends. The 5.x rates were read
+    # from the Claude Code CLI's list-price cost on 2027-01-02; Opus 5 is ADR-0004's $5/$25.
+    "claude-opus-5-6":       (4.00, 20.00),
+    "claude-opus-5-5":       (4.00, 20.00),
+    "claude-opus-5":         (5.00, 25.00),
     "claude-opus-4":         (15.00, 75.00),
     "claude-sonnet-4":        (3.00, 15.00),
     "claude-sonnet-3-7":      (3.00, 15.00),

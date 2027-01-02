@@ -1,4 +1,4 @@
-"""MiniCheck-Flan-T5-Large and the Opus 5 judge baseline — **Table 3**, and φ for Table 2.
+"""MiniCheck-Flan-T5-Large and the Opus 5.6 judge baseline — **Table 3**, and φ for Table 2.
 
 Both are *entailment scorers over (premise, hypothesis) pairs*, and they are reached through one
 API — `Verifier.score_pairs` — so C5's cost comparison comes from the same call path rather than
@@ -36,7 +36,7 @@ is what MiniCheck is built for and what `verify.py` is asked for at W7, is not s
 
 ## The judge
 
-`JudgeVerifier` asks Opus 5 for an integer 0–100 and divides by 100. That is a *self-reported*
+`JudgeVerifier` asks Opus 5.6 for an integer 0–100 and divides by 100. That is a *self-reported*
 probability, not a calibrated one, and it is the honest description of what a judge without logprobs
 can give: Anthropic exposes no token probabilities, so the alternative is a binary label, which would
 make the judge the one row of Table 3 that cannot be swept for AUROC. An unparsable reply raises
@@ -257,7 +257,7 @@ def _check_decision_tokens(tokenizer: Any) -> None:
 
 
 # ---------------------------------------------------------------------------------------------
-# The Opus 5 judge baseline
+# The Opus 5.6 judge baseline
 # ---------------------------------------------------------------------------------------------
 
 JUDGE_TEMPLATE = """You are grading whether a passage supports a claim.
@@ -295,14 +295,14 @@ def parse_judge_score(reply: str) -> float:
 
 @dataclass
 class JudgeVerifier:
-    """Opus 5 as an entailment scorer, behind the same `score_pairs` as MiniCheck.
+    """Opus 5.6 as an entailment scorer, behind the same `score_pairs` as MiniCheck.
 
     It is the *expensive baseline* C5 is measured against, so its cost rows matter as much as its
     scores: each call appends a `CostRecord` with `component="judge"` to `costs`, which the driver
     writes to the run's `costs.jsonl`.
     """
 
-    model: str = "claude-opus-5"
+    model: str = "claude-opus-5-6"
     max_tokens: int = 8
     run_id: str = ""
     query_id: str | None = None

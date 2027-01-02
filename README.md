@@ -85,7 +85,7 @@ Question
 ┌──────────────────────────────────────────────────────┐
 │  Faithfulness verification  (verify.py)              │
 │  MiniCheck-Flan-T5-Large: (passage, claim) → [0,1]  │
-│  Opus 5 judge baseline for cost comparison           │
+│  Opus 5.6 judge baseline for cost comparison           │
 └────────────────────────┬─────────────────────────────┘
                          │ VerifierScore per citation
                          ▼
@@ -137,10 +137,10 @@ threshold changes, or a different k are re-scores, not re-runs.
 | `corpus.py` | Draws the ~2M-abstract distractor corpus from `MedRAG/pubmed` JSONL shards. Guards against the partial parquet export (2.2M rows) and str/int PMID mismatches — both failure modes return plausible-looking numbers without raising. |
 | `chunk.py` | Passage granularity strategies: `abstract`, `section`, `sentence_window`, `fixed_width`. Every chunk carries char offsets into the source text; `text[c.char_start:c.char_end] == c.text` is asserted for all strategies. |
 | `retrieve.py` | BM25 (bm25s) + MedCPT asymmetric dense + RRF fusion + MedCPT cross-encoder rerank. Each stage is ablatable via `RetrievalConfig` because Table 1 is those ablations. |
-| `backends.py` | HTTP transport to the vLLM OpenAI-compatible server (local 8B AWQ) and the Anthropic API (Opus 5 judge). vLLM is not imported — see design decisions below. |
+| `backends.py` | HTTP transport to the vLLM OpenAI-compatible server (local 8B AWQ) and the Anthropic API (Opus 5.6 judge). vLLM is not imported — see design decisions below. |
 | `generate.py` | Stage orchestration: joint (one call), post-hoc (two calls — answer then cite, first call withholds citation rules), vanilla. Cost accounting per stage. Runs `QueryRecord.validate()` every query and returns violations rather than silently repairing them. |
 | `decompose.py` | Re-cuts a generated answer into decontextualized atomic units for C7 ablation rows. Not in the headline path — headline systems emit `CLAIM` lines directly. |
-| `verify.py` | MiniCheck-Flan-T5-Large and the Claude Opus 5 judge, behind one `Verifier.score_pairs` API. Scores are continuous `[0,1]`; thresholds live in `scoring/`. |
+| `verify.py` | MiniCheck-Flan-T5-Large and the Claude Opus 5.6 judge, behind one `Verifier.score_pairs` API. Scores are continuous `[0,1]`; thresholds live in `scoring/`. |
 | `harness.py` | Run identity: writes `.manifest.json` before the run starts and `.records.jsonl` / `.costs.jsonl` during it. `verify_run()` reports provenance gaps; never repairs them. |
 | `prompts.py` | All system prompts, response format specs, and the parse logic. Includes parity-loop state (`PARITY_LOOP_CLOSED`) and granularity constants. |
 | `annotate.py` | Constructs annotation task files — one seeded question order shared by all three annotators, blinded (no system identity in the annotator file). Emits self-contained HTML forms. |
@@ -196,7 +196,7 @@ did not move (ADR-0015).
 Threshold sweep, AUROC and ECE against human majority labels.
 
 **Cost (C5)** — tokens and USD per query. MiniCheck is local compute ($ = 0 by construction);
-Opus 5 judge cost is reported in tokens/$ only, since wall-clock includes round-trip latency.
+Opus 5.6 judge cost is reported in tokens/$ only, since wall-clock includes round-trip latency.
 
 **Accuracy (C6, secondary)** — PubMedQA yes/no/maybe. Reported second; the paper's claim is
 attribution quality, not SoTA accuracy.
@@ -340,7 +340,7 @@ The retrieval tests and generation tests require models from HuggingFace (`NCBI/
 
 The generator backend (`backends.py`) expects a vLLM server at `VLLM_BASE_URL`
 (default `http://localhost:8000`). An Anthropic key is required for `JudgeVerifier` and for
-post-hoc generation using the Opus 5 judge.
+post-hoc generation using the Opus 5.6 judge.
 
 Building the corpus index is a multi-hour operation on an A4000 (16 GB VRAM):
 `encode_corpus.py` benchmarks MedCPT throughput first; `scripts/g0_medcpt_throughput.py` is
@@ -357,7 +357,7 @@ the reference for that measurement.
 | Generation — joint, post-hoc, vanilla | Complete |
 | Claim decomposition (C7 ablation) | Complete |
 | Faithfulness verifier — MiniCheck | Complete |
-| Faithfulness verifier — Opus 5 judge | Complete |
+| Faithfulness verifier — Opus 5.6 judge | Complete |
 | Evaluation harness (run manifests) | Complete |
 | Scoring — retrieval, citation, calibration, cost, agreement, accuracy, granularity, abstention | Complete |
 | Scoring — strata (Table 5) | Not yet implemented (W10) |

@@ -1,6 +1,6 @@
 # ADR-0004 — Local generator, frontier judge, deferred frozen-run backend
 
-**Status:** Accepted · **Date:** 2026-07-30 · **Decided in:** grilling session Q4, Q7, Q13
+**Status:** Accepted, decision 1 superseded by ADR-0024 (the judge is Opus 5.6) · **Date:** 2026-07-30 · **Decided in:** grilling session Q4, Q7, Q13
 
 ## Context
 

@@ -145,7 +145,7 @@ def per_query_cost(costs: Iterable[CostRecord]) -> dict:
 
 
 def overhead_ratio(ours: Iterable[CostRecord], judge: Iterable[CostRecord]) -> dict:
-    """C5: how much cheaper the local verifier is than routing to the Opus 5 judge.
+    """C5: how much cheaper the local verifier is than routing to the Opus 5.6 judge.
 
     Computes overhead ratios (judge / ours) for USD cost, input tokens, output tokens, and
     wall-clock latency.

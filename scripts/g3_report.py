@@ -255,7 +255,7 @@ def build_report(
         "cost_provenance": cost_prov,
         "judge_run_specification": {
             "required_component": "judge",
-            "required_backend": "anthropic:claude-opus-5",
+            "required_backend": "anthropic:claude-opus-5-6",
             "required_cost_record_fields": [
                 "run_id",
                 "query_id",
@@ -266,8 +266,8 @@ def build_report(
                 "usd",
                 "wall_s",
             ],
-            "required_population": "All 1,257 (claim, cited span) evaluation units in gold evaluation set",
-            "pricing_provenance": "Anthropic listed API rates (ADR-0004:73-79)",
+            "required_population": "All 637 (claim, cited span) units of the 50 gold questions (ADR-0024)",
+            "pricing_provenance": "Anthropic listed API rates (ADR-0024)",
             "verifier_hardware_provenance": "NVIDIA A4000 (ADR-0008, research_roadmap.md:519)",
             "doc_reference": "docs/harvest/runbooks/g3_judge_run_spec.md",
         },

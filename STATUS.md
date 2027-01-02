@@ -2,7 +2,8 @@
 
 > **Update 2027-01-02:** the gold labels are in the repo (`docs/harvest/annotation/`, 50 questions, 526
 > claims, three annotators). **Gate G4 passes:** α 0.859 [0.818, 0.898]. **Gate G3:** AUROC 0.882
-> [0.850, 0.913] meets its bar, and the cost ratio is still missing, so the gate stays open.
+> [0.850, 0.913] meets its bar, and the Opus 5.6 judge scores 0.989 (ADR-0024).
+> MiniCheck timing on an A4000 box is still missing, so the gate stays open.
 > ADR-0023, amendment 1, records where the labels came from. It replaces the annotation text and open
 > items 1 and 2 below.
 

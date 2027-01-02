@@ -220,3 +220,10 @@ def test_check_prompt_window_guard_refuses_oversized_stage2_prompt_pre_http(monk
         backends.complete(oversized_stage2_prompt, cfg, seed=0, run_id="r", query_id="q")
     assert _FakeClient.last_body is None, "No HTTP call object constructed/sent when prompt window exceeded"
 
+
+
+def test_longer_model_prefix_is_priced_before_the_one_it_extends():
+    from biomedqa.backends import _anthropic_usd
+
+    assert _anthropic_usd("claude-opus-5-6", 1_000_000, 1_000_000) == 24.0
+    assert _anthropic_usd("claude-opus-5", 1_000_000, 1_000_000) == 30.0

@@ -1,6 +1,6 @@
 # Evidence-Grounded, Claim-Attributable Biomedical QA
 
-**Venue:** workshop, hard November deadline (ADR-0001) · ~8 pages · **5-table budget**
+**Venue:** workshop, no deadline set (ADR-0001) · ~8 pages · **5-table budget**
 **Status:** skeleton created 2026-07-31 (W0). Table 1 is populated from a real run (W3); every
 other table is still empty, and no number may be invented here.
 
@@ -150,7 +150,7 @@ Thresholds swept on dev, fixed once. **Populated by `scoring/calibration.py::aur
 | MiniCheck-Flan-T5-Large | | | | | |
 | + MedNLI fine-tune *(if credentialing lands)* | | | | | |
 | AlignScore | | | | | |
-| Opus 5 judge *(reference ceiling)* | | | | | |
+| Opus 5.6 judge *(reference ceiling)* | | | | | |
 | *human–human agreement* | — | — | — | — | |
 
 > **G3:** AUROC ≥ 0.75. **G4:** ≥250 claims labeled, α ≥ 0.6 on the binary collapse of the
@@ -173,7 +173,7 @@ and `overhead_ratio`.**
 | Verifier | Input tokens | Output tokens | $ / query | Wall-clock (s) | Overhead vs. generation |
 |---|---|---|---|---|---|
 | MiniCheck (local, A4000) | | | | | |
-| Opus 5 judge (API) | | | | | |
+| Opus 5.6 judge (API) | | | | | |
 | **ratio** | | | | | |
 
 > If the ratio lands under 10×, this costs the subtitle, not the paper — the headline is already

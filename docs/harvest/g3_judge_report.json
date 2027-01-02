@@ -1,0 +1,54 @@
+{
+  "judge": "claude-opus-5-6",
+  "n_pairs": 637,
+  "n_questions": 50,
+  "auroc": {
+    "minicheck": {
+      "point": 0.8823529411764706,
+      "lower": 0.8497204112354169,
+      "upper": 0.9127679143442886,
+      "width": 0.06304750310887175,
+      "n_units": 637,
+      "n_clusters": 50,
+      "resampling_unit": "question",
+      "n_boot": 10000,
+      "confidence": 0.95,
+      "seed": 20260804
+    },
+    "judge": {
+      "point": 0.9893383652506602,
+      "lower": 0.9827567865307985,
+      "upper": 0.9946015217072605,
+      "width": 0.011844735176462007,
+      "n_units": 637,
+      "n_clusters": 50,
+      "resampling_unit": "question",
+      "n_boot": 10000,
+      "confidence": 0.95,
+      "seed": 20260804
+    },
+    "minicheck_minus_judge": {
+      "point": -0.10698542407418965,
+      "lower": -0.13867736703201738,
+      "upper": -0.07791161583592301,
+      "width": 0.06076575119609437,
+      "n_units": 637,
+      "n_clusters": 50,
+      "resampling_unit": "question",
+      "n_boot": 10000,
+      "confidence": 0.95,
+      "seed": 20260804
+    }
+  },
+  "judge_usd_total_at_list_price": 0.570568,
+  "judge_usd_per_pair": 0.0008957111459968602,
+  "judge_calls_with_thinking": 2,
+  "cost_ratio_min": 10.0,
+  "break_even_usd_per_pair": 8.957111459968602e-05,
+  "break_even_seconds_per_pair": {
+    "$0.25/GPU-hour": 1.2898240502354787,
+    "$0.50/GPU-hour": 0.6449120251177394,
+    "$1.00/GPU-hour": 0.3224560125588697
+  },
+  "minicheck_timing": null
+}

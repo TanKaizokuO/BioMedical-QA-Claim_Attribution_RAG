@@ -1,5 +1,7 @@
 # ADR-0001 — Target a workshop with a hard November deadline
 
+> **Amended 2027-01-02 (maintainer decision): the deadline is withdrawn.** No submission date is set.
+
 **Status:** Accepted · **Date:** 2026-07-30 · **Decided in:** grilling session Q1
 
 ## Context

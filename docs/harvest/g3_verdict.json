@@ -1,6 +1,6 @@
 {
   "script": "scripts/g3_report.py",
-  "finished_at": "2027-01-02T10:48:05.400979+00:00",
+  "finished_at": "2027-01-02T11:10:40.087389+00:00",
   "records_source": "docs/harvest/generate_fp05_n100_guided_v4.verifier_scored.records.jsonl",
   "records_sha256": "1a900478e3ded78ffeb65ae16510dfb2e19d3ebb5ffd318e7ca1207274803f3b",
   "annotations_source": [
@@ -15,22 +15,73 @@
   ],
   "keyfile_source": "annotation/keyfile.jsonl",
   "keyfile_sha256": "a34f752b6abcb6a25ab04fe09e79104bc2654f7a035b9d2f9bd095141e04a19b",
-  "cost_source_type": "none",
-  "cost_records_source": null,
-  "cost_records_sha256": null,
+  "cost_source_type": "derived",
+  "cost_records_source": "docs/harvest/g3_judge_opus56.costs.jsonl",
+  "cost_records_sha256": "9774cd110b8c4fc4cd866d0e251899f3b13fb884f3413846509fa30d42c30fe1",
   "cost_provenance": {
-    "source_type": "none",
-    "records_source": null,
-    "records_sha256": null,
+    "source_type": "derived",
+    "records_source": "docs/harvest/g3_judge_opus56.costs.jsonl",
+    "records_sha256": "9774cd110b8c4fc4cd866d0e251899f3b13fb884f3413846509fa30d42c30fe1",
     "hand_passed_cost_ratio": null,
     "verifier_gpu_hourly_rate": null,
-    "n_ours_cost_records": null,
-    "n_judge_cost_records": null,
-    "cost_overhead_summary": null
+    "n_ours_cost_records": 0,
+    "n_judge_cost_records": 637,
+    "cost_overhead_summary": {
+      "usd_ratio": null,
+      "input_token_ratio": null,
+      "output_token_ratio": null,
+      "wall_s_ratio": null,
+      "judge_stats": {
+        "judge": {
+          "input_tokens": {
+            "mean": 2647.14,
+            "median": 2423.0,
+            "min": 876,
+            "max": 5284,
+            "total": 132357,
+            "n_queries": 50,
+            "n_valid": 50,
+            "n_missing": 0
+          },
+          "output_tokens": {
+            "mean": 41.14,
+            "median": 37.5,
+            "min": 12,
+            "max": 134,
+            "total": 2057,
+            "n_queries": 50,
+            "n_valid": 50,
+            "n_missing": 0
+          },
+          "usd": {
+            "mean": 0.011411359999999999,
+            "median": 0.010472,
+            "min": 0.003744,
+            "max": 0.022036,
+            "total": 0.570568,
+            "n_queries": 50,
+            "n_valid": 50,
+            "n_missing": 0
+          },
+          "wall_s": {
+            "mean": 16.90636,
+            "median": 16.7115,
+            "min": 4.699999999999999,
+            "max": 28.578,
+            "total": 845.318,
+            "n_queries": 50,
+            "n_valid": 50,
+            "n_missing": 0
+          },
+          "n_queries": 50
+        }
+      },
+      "ours_stats": {}
+    }
   },
   "judge_run_specification": {
     "required_component": "judge",
-    "required_backend": "anthropic:claude-opus-5",
+    "required_backend": "anthropic:claude-opus-5-6",
     "required_cost_record_fields": [
       "run_id",
       "query_id",
@@ -41,12 +92,12 @@
       "usd",
       "wall_s"
     ],
-    "required_population": "All 1,257 (claim, cited span) evaluation units in gold evaluation set",
-    "pricing_provenance": "Anthropic listed API rates (ADR-0004:73-79)",
+    "required_population": "All 637 (claim, cited span) units of the 50 gold questions (ADR-0024)",
+    "pricing_provenance": "Anthropic listed API rates (ADR-0024)",
     "verifier_hardware_provenance": "NVIDIA A4000 (ADR-0008, research_roadmap.md:519)",
     "doc_reference": "docs/harvest/runbooks/g3_judge_run_spec.md"
   },
-  "git_commit": "e31c710098bb1840a9a54d59e17a42ded219eb67-dirty",
+  "git_commit": "c0f502728debb4fe6cd66c766e12fe83cc2de774-dirty",
   "verifier": "lytang/MiniCheck-Flan-T5-Large",
   "thresholds": {
     "auroc_min": 0.75,
@@ -90,7 +141,7 @@
     "cost_ratio_min": 10.0,
     "cost_passes": false,
     "passes": false,
-    "reason": "cost_ratio_missing"
+    "reason": "verifier_cost_unpriced"
   },
   "auroc": 0.8823529411764706,
   "auroc_min": 0.75,
@@ -117,5 +168,5 @@
   "cost_ratio_min": 10.0,
   "cost_passes": false,
   "passes": false,
-  "reason": "cost_ratio_missing"
+  "reason": "verifier_cost_unpriced"
 }

@@ -78,4 +78,5 @@ label was changed or dropped after α was read.
    files are dated 14:05. That allows about 35 seconds for each of the other 238 claims, against the
    2.5 to 4 minutes that ADR-0016 §1 implies.
 3. **α does not differ much between the parts:** 0.879 on the 288 claims, 0.829 on the 238.
-4. An export of the September form, if one can still be made, would settle item 1 and should be added.
+4. **No export of the September form can be made.** The maintainer reports that all of its data is
+   deleted (2027-01-02), so item 1 cannot be settled and the paper must state it as a limitation.

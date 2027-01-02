@@ -135,7 +135,7 @@ class VerifierConfig:
 
     model: str = "lytang/MiniCheck-Flan-T5-Large"
     also_alignscore: bool = False
-    judge_model: str = "claude-opus-5"       # the expensive baseline C5 is measured against
+    judge_model: str = "claude-opus-5-6"     # the expensive baseline C5 is measured against (ADR-0024)
 
 
 @dataclass(frozen=True, slots=True)

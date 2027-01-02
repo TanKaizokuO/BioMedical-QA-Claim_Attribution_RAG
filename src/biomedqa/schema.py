@@ -98,7 +98,7 @@ class VerifierScore:
 
     The threshold is swept in `scoring/` to produce AUROC, ECE, and the calibration bins; a stored
     boolean would fix one operating point and silently discard the sweep. `name` distinguishes
-    MiniCheck from AlignScore from the Opus 5 judge, which are compared in Table 3.
+    MiniCheck from AlignScore from the Opus 5.6 judge, which are compared in Table 3.
     """
 
     name: str

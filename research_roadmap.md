@@ -93,7 +93,7 @@ is cut. An experiment serving no claim is not run.**
 | C1 | Retrieval is adequate, so attribution is meaningful | Retrieval gate: hybrid BM25+MedCPT+RRF+reranker vs. each ablated stage | **Table 1** (hit@5, recall@5, MRR, nDCG@10 + Wilson CIs) |
 | **C2** | **Joint** claim-grounded generation beats **post-hoc** citation on attribution — *headline* | Ours vs. post-hoc baseline, **same retriever, same generator, same 3-citation cap, matched prompt-iteration budget** | **Table 2** (citation precision / recall / F1, ALCE-style; strict **and** lenient) |
 | **C3** | Per-claim verification reduces hallucination — *headline* | Ours vs. vanilla RAG vs. ours−verifier | **Table 2** (hallucination rate = fraction of claims with no valid support) |
-| C4 | The cheap verifier matches the expensive judge | Verifier vs. Opus 5 judge on the human-gold support set; **AlignScore as a second row** | **Table 3** (AUROC, AUPRC, ECE, agreement with human) |
+| C4 | The cheap verifier matches the expensive judge | Verifier vs. Opus 5.6 judge on the human-gold support set; **AlignScore as a second row** | **Table 3** (AUROC, AUPRC, ECE, agreement with human) |
 | C5 | **…at low overhead** — the enabling modifier | **Tokens + \$ per query (primary)**, wall-clock secondary; ours vs. judge baseline | **Table 4** + **Fig. 3** (quality-vs-cost Pareto) |
 | C9 | The failure modes are biomedical-specific and characterized | Stratified error analysis: negation, numerics, scope/population — driven by the `CONTRADICTED` label | **Table 5** + qualitative examples |
 
@@ -148,7 +148,7 @@ Both blocking decisions are resolved. Recorded here; reasoning in [`docs/adr/`](
 The base repo's 88 s/query on local CPU Ollama was fatal at this scale. The **exclusive RTX A4000**
 removes it.
 
-- **Judge: Claude Opus 5 (`claude-opus-5`), ~\$23.** The expensive baseline C5 is measured against.
+- **Judge: Claude Opus 5.6 (`claude-opus-5-6`, ADR-0024).** The expensive baseline C5 is measured against.
 - **Generator: a local 8B AWQ model on the A4000, for all development iteration** — free, fast,
   unlimited, and **seedable** (the Claude API rejects `temperature`/`top_p`/`top_k` with a 400, so
   the ≥3-seed plan is only implementable locally).
@@ -503,7 +503,7 @@ edge and it cannot be reconstructed after the fact.
    the tail case. *Bespoke-MiniCheck-7B is disqualified:* CC BY-NC, and at ~14 GB fp16 it neither
    fits alongside the generator nor leaves "cheap verifier" meaning anything.
 2. **Do not binarize.** Store the raw score; threshold at scoring time.
-3. **Opus 5 judge baseline** behind the identical API, with identical logging.
+3. **Opus 5.6 judge baseline** (ADR-0024) behind the identical API, with identical logging.
 4. **Cost instrumentation, per call and per query — required manifest fields:** `input_tokens`,
    `output_tokens`, `usd_at_listed_rate`, `wall_clock_s`, `gpu_idle_confirmed`, hardware ID. For
    **both** verifier and judge. Retrofitting this in W7 means re-running Phase 3.
@@ -694,9 +694,9 @@ W14 is real buffer, not a second W13. Something in Phases 3–5 will slip; this 
 
 ---
 
-## 6. Venue — **LOCKED: workshop, hard November deadline** (ADR-0001)
+## 6. Venue — workshop, **no deadline set** (ADR-0001, amended 2027-01-02)
 
-BioNLP-style workshop or a medical-AI venue with a fall deadline. A dated outcome this semester.
+BioNLP-style workshop or a medical-AI venue.
 
 **Action by Aug 16** (not October — page limits and column format change how tables are built):
 shortlist 2–3 and **verify official CFPs and page limits**. The 5-table budget in §1 assumes ~8
@@ -719,16 +719,14 @@ Mar 2027, ACL two-column template, 8 pages (+1 on acceptance).
 |---|---|
 | **Oct 5** | Column format: **ACL two-column**. This also rules out MIE 2027 (IOS Press template, 5 pp). |
 | ~Oct 13 | EACL workshop CfPs appear. A biomedical/health workshop stays a second option; SRW remains the target. |
-| **Nov 6** | Optional pre-submission mentoring: anonymised draft. Matches W13's submission-ready date. |
-| **Dec 15** | Direct submission (AoE). Notification Jan 5, 2027. |
 
-**Why SRW:** its deadline is fixed (the workshop list is not), it is after the W13 date, and the
+**Why SRW:** the
 format fits the 5-table budget. Base rate ≈ 40% (EACL 2026 SRW: 77 of 185 accepted).
 
 **Authorship (final for positions 1–4):** authors 1–3 are students, author 4 is the professor. A 5th
-and 6th author may be added after them, **before Dec 15** — ACL events generally do not allow adding
+and 6th author may be added after them, **before submission** — ACL events generally do not allow adding
 authors after the deadline. SRW requires only the first author to be a student, and that author must
-be a current student on Dec 15.
+be a current student at submission.
 
 **Archival consequences:** the paper appears in the ACL Anthology, so the same work cannot go to
 BioNLP 2027. The 2027 journal extension must add substantial new material (C7, C8, larger gold set).
