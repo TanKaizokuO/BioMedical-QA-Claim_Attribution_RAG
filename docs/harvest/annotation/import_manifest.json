@@ -1,0 +1,36 @@
+{
+  "records": "docs/harvest/generate_fp05_n100_guided_v4.records.jsonl",
+  "seed": 20261227,
+  "sheets": [
+    {
+      "annotator_id": "a1",
+      "sha256": "c631e76e283561687d60e02d54f2e8cbe2a06bc619ec8441e9419b4590445511",
+      "questions": 50,
+      "claims": 526,
+      "label_rows": 1163,
+      "order_hash": "7d4481042b70",
+      "reworded_prompt_lines": [
+        751,
+        939
+      ]
+    },
+    {
+      "annotator_id": "a2",
+      "sha256": "09716fd21d568b779523f8792c85883ab9b64120af94d419aac5f225c86ca208",
+      "questions": 50,
+      "claims": 526,
+      "label_rows": 1163,
+      "order_hash": "7d4481042b70",
+      "reworded_prompt_lines": []
+    },
+    {
+      "annotator_id": "a3",
+      "sha256": "ea02cbbbea174a2e247a764ba93c08c483e07d1a512829ce09ea2e75f5c7c026",
+      "questions": 50,
+      "claims": 526,
+      "label_rows": 1163,
+      "order_hash": "7d4481042b70",
+      "reworded_prompt_lines": []
+    }
+  ]
+}

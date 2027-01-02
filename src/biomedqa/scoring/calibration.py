@@ -21,7 +21,7 @@ from typing import Any
 
 import numpy as np
 
-from ..schema import QueryRecord, SupportLabel
+from ..schema import Claim, HumanLabel, QueryRecord, SupportLabel
 
 #: Gate G3 thresholds (ROADMAP.md, research_roadmap.md §8)
 G3_AUROC_MIN: float = 0.75
@@ -235,6 +235,21 @@ class JoinedEvalList(list[JoinedEvalRecord]):
         self.no_majority_rate: float = no_majority_rate
 
 
+def span_labels(claim: Claim, citation_index: int) -> list[HumanLabel]:
+    """The human labels for one (claim, cited span) pair.
+
+    A full export carries a span judgement *and* a union judgement (`citation_index is None`) from
+    each annotator. The union stands in for span 0 only on a claim with no span-level label at all;
+    otherwise it would count as a second rating of span 0 by the same person.
+    """
+    exact = [h for h in claim.human_labels if h.citation_index == citation_index]
+    if exact or citation_index != 0:
+        return exact
+    if any(h.citation_index is not None for h in claim.human_labels):
+        return []
+    return list(claim.human_labels)
+
+
 def join_scores_and_labels(
     records: Sequence[QueryRecord],
     *,
@@ -279,9 +294,7 @@ def join_scores_and_labels(
                     )
                 score = matching_scores[idx].score
 
-                matching_labels = [
-                    h for h in claim.human_labels if h.citation_index == idx or (h.citation_index is None and idx == 0)
-                ]
+                matching_labels = span_labels(claim, idx)
                 if not matching_labels:
                     raise ValueError(
                         f"Missing human label for query_id={qid!r}, claim_id={claim.claim_id!r}, citation_index={idx}"

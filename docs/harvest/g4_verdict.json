@@ -1,0 +1,87 @@
+{
+  "annotators": [
+    "a1",
+    "a2",
+    "a3"
+  ],
+  "gate": {
+    "alpha_binary": 0.8594819777359861,
+    "alpha_ordinal": 0.9017900341654278,
+    "alpha_ci": {
+      "point": 0.8594819777359861,
+      "lower": 0.8180607836034645,
+      "upper": 0.8978855763906467,
+      "width": 0.07982479278718224,
+      "n_units": 637,
+      "n_clusters": 50,
+      "resampling_unit": "question",
+      "n_boot": 10000,
+      "confidence": 0.95,
+      "seed": 20260804
+    },
+    "n_units": 637,
+    "n_claims": 526,
+    "n_ratings": 1911,
+    "label_distribution": {
+      "CONTRADICTED": 24,
+      "NOT_SUPPORTED": 724,
+      "PARTIAL": 535,
+      "SUPPORTED": 628
+    },
+    "pairwise_percent_agreement": 0.9330193615907901,
+    "n_pairs": 1911,
+    "supported_prevalence": 0.60858189429618,
+    "observed_disagreement": 0.06698063840920984,
+    "expected_disagreement": 0.47666937898800277,
+    "disagreement_budget": 0.1906677515952011,
+    "alpha_min": 0.6,
+    "min_claims": 250,
+    "passes": true
+  },
+  "union_judgement": {
+    "alpha_binary": 0.8383020955859593,
+    "alpha_ordinal": 0.8832731982751139,
+    "alpha_ci": {
+      "point": 0.8383020955859593,
+      "lower": 0.7804504413265291,
+      "upper": 0.8898949690148783,
+      "width": 0.10944452768834922,
+      "n_units": 526,
+      "n_clusters": 50,
+      "resampling_unit": "question",
+      "n_boot": 10000,
+      "confidence": 0.95,
+      "seed": 20260804
+    },
+    "n_units": 526,
+    "n_claims": 526,
+    "n_ratings": 1578,
+    "label_distribution": {
+      "CONTRADICTED": 24,
+      "NOT_SUPPORTED": 440,
+      "PARTIAL": 484,
+      "SUPPORTED": 630
+    },
+    "pairwise_percent_agreement": 0.9328263624841572,
+    "n_pairs": 1578,
+    "supported_prevalence": 0.70595690747782,
+    "observed_disagreement": 0.06717363751584284,
+    "expected_disagreement": 0.41542676609982054,
+    "disagreement_budget": 0.16617070643992823,
+    "alpha_min": 0.6,
+    "min_claims": 250
+  },
+  "well_formed_unanimous": 0.8992395437262357,
+  "decomposition_error": {
+    "joint": {
+      "claims": 202,
+      "majority_not_well_formed": 9,
+      "rate": 0.04455445544554455
+    },
+    "post_hoc": {
+      "claims": 324,
+      "majority_not_well_formed": 15,
+      "rate": 0.046296296296296294
+    }
+  }
+}

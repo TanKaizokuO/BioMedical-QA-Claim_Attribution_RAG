@@ -430,8 +430,8 @@ def _md_options(options: Sequence[Sequence[str]]) -> list[str]:
 def render_markdown(tasks: Sequence[QuestionTask]) -> str:
     """The form's content as one Markdown sheet: guide, questions, claims, evidence and tags.
 
-    Built from the same tasks and the same strings as the form. It is a reading copy; labels are
-    recorded in the form. Blinded like the form, so it is safe to show an annotator.
+    Built from the same tasks and the same strings as the form. Labels come back from the form or from a
+    completed sheet (`read_markdown_sheet`). Blinded like the form, so it is safe to show an annotator.
     """
     out: list[str] = ["# Claim labelling sheet", ""]
     claims = sum(len(t.claims) for t in tasks)
@@ -466,6 +466,91 @@ def render_markdown(tasks: Sequence[QuestionTask]) -> str:
             out += [f"**{PROMPTS['union']}**", "", _md(hint), "", *_md_options(LABEL_DEFINITIONS), ""]
             out += [f"**{PROMPTS['notes']}:**", ""]
     return "\n".join(out)
+
+
+_TICKED = re.compile(r"^- \[[xX]\] ")
+_SHEET_CLAIM = re.compile(r"^### Question (\d+), claim (\d+) of \d+$")
+_SHEET_EVIDENCE = re.compile(r"^\*\*Evidence (\d+) of \d+\*\*$")
+_SHEET_ANNOTATOR = re.compile(r"^\*\*Annotator:\*\* (\S+)$")
+
+
+def read_markdown_sheet(text: str, tasks: Sequence[QuestionTask]) -> tuple[list[dict], list[int]]:
+    """Label rows from one completed `render_markdown()` sheet, in the form's export format.
+
+    The sheet must be the rendered sheet with only boxes ticked, notes written, and an
+    `**Annotator:** <id>` line under the title. Every line is compared with a fresh render, so a
+    tick cannot be read against a claim or a passage that somebody edited. Returns the rows and the
+    1-based numbers of any reworded prompt headings, which are harmless but must be reported.
+
+    There are no question rows: a sheet records no times, and none are invented here.
+    """
+    want = render_markdown(tasks).split("\n")
+    got = text.replace("\r\n", "\n").split("\n")
+    who = _SHEET_ANNOTATOR.match(got[2]) if len(got) > 2 else None
+    if not who:
+        raise ValueError("line 3 of the sheet must be '**Annotator:** <id>'")
+    annotator_id = who[1]
+    got = got[:2] + got[4:]
+    if len(got) != len(want):
+        raise ValueError(f"{annotator_id}: the sheet has {len(got)} lines, the render has {len(want)}")
+
+    option_value = {_md(name): name for name, _ in LABEL_DEFINITIONS}
+    option_value |= {_md(name): i == 0 for i, (name, _) in enumerate(VALIDITY_OPTIONS)}
+    prompts = {f"**{PROMPTS[k]}**" for k in ("validity", "span", "union")}
+    notes_head = f"**{PROMPTS['notes']}:**"
+
+    answers: dict[tuple[int, int, str | int], Any] = {}
+    notes: dict[tuple[int, int], str] = {}
+    reworded: list[int] = []
+    q = c = 0
+    part: str | int = ""
+    for i, (w, g) in enumerate(zip(want, got)):
+        number = i + 1 if i < 2 else i + 3  # the annotator block adds two lines after the title
+        if m := _SHEET_CLAIM.match(w):
+            q, c, part = int(m[1]) - 1, int(m[2]) - 1, ""
+        elif m := _SHEET_EVIDENCE.match(w):
+            part = int(m[1]) - 1
+        elif w == f"**{PROMPTS['validity']}**":
+            part = "validity"
+        elif w == f"**{PROMPTS['union']}**":
+            part = "union"
+
+        if w == notes_head and g.startswith(notes_head):
+            notes[q, c] = g[len(notes_head) :].strip()
+            continue
+        ticked = w.startswith("- [ ] ") and _TICKED.match(g)
+        if (_TICKED.sub("- [ ] ", g) if ticked else g) != w:
+            if w not in prompts:
+                raise ValueError(f"{annotator_id}: line {number} differs from the render: {g[:80]!r}")
+            reworded.append(number)
+        if ticked:
+            key = (q, c, part)
+            if key in answers:
+                raise ValueError(f"{annotator_id}: two answers at question {q + 1}, claim {c + 1}, {part}")
+            answers[key] = option_value[w[len("- [ ] **") :].split("**", 1)[0]]
+
+    rows: list[dict] = []
+    for qi, t in enumerate(tasks):
+        for ci, claim in enumerate(t.claims):
+            parts: list[tuple[str | int, int | None]] = [("union", None)]
+            parts += [(si, s.citation_index) for si, s in enumerate(claim.spans)]
+            for part, _ in [("validity", None), *parts]:
+                if (qi, ci, part) not in answers:
+                    raise ValueError(f"{annotator_id}: no answer at question {qi + 1}, claim {ci + 1}, {part}")
+            rows += [
+                {
+                    "type": LABEL_ROW,
+                    "annotator_id": annotator_id,
+                    "unit_id": claim.unit_id,
+                    "question_uid": t.question_uid,
+                    "citation_index": citation_index,
+                    "support_label": answers[qi, ci, part],
+                    "claim_validity": answers[qi, ci, "validity"],
+                    "notes": notes.get((qi, ci)) or None,
+                }
+                for part, citation_index in parts
+            ]
+    return rows, reworded
 
 
 def read_labels(path) -> tuple[list[dict], list[dict]]:

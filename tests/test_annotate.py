@@ -22,6 +22,7 @@ from biomedqa.annotate import (
     human_labels,
     ingest_annotations,
     question_order,
+    read_markdown_sheet,
     render_form,
     render_markdown,
     snapshot_summary,
@@ -412,3 +413,46 @@ def test_ingest_annotations_rejects_unrecognized_unit_id():
 
     with pytest.raises(ValueError, match="Unrecognized unit_id"):
         ingest_annotations([unrecognized_labels], keyfile)
+
+
+# --- read_markdown_sheet tests --------------------------------------------------------------------
+
+def filled_sheet(tasks, *, who="a1", note="") -> str:
+    """Every claim Well-formed, every support question PARTIAL."""
+    sheet = render_markdown(tasks).replace("- [ ] **Well-formed**", "- [x] **Well-formed**")
+    sheet = sheet.replace("- [ ] **PARTIAL**", "- [x] **PARTIAL**")
+    sheet = sheet.replace("**Notes (optional):**", f"**Notes (optional):** {note}".rstrip())
+    title, rest = sheet.split("\n", 1)
+    return f"{title}\n\n**Annotator:** {who}\n{rest}"
+
+
+def test_completed_sheet_reads_as_the_forms_export():
+    tasks, keyfile = build_tasks(corpus(2))
+    rows, reworded = read_markdown_sheet(filled_sheet(tasks, note="a note"), tasks)
+    claims = [c for t in tasks for c in t.claims]
+    assert reworded == []
+    assert [(r["unit_id"], r["citation_index"]) for r in rows] == [
+        (c.unit_id, i) for c in claims for i in (None, *(s.citation_index for s in c.spans))
+    ]
+    assert {(r["support_label"], r["claim_validity"], r["notes"]) for r in rows} == {("PARTIAL", True, "a note")}
+    assert len(ingest_annotations([rows], keyfile)) == len(rows)
+
+
+def test_sheet_with_edits_gaps_or_double_answers_is_refused():
+    tasks, _ = build_tasks(corpus(2))
+    good = filled_sheet(tasks)
+    with pytest.raises(ValueError, match="differs from the render"):
+        read_markdown_sheet(good.replace("**Claim:** Claim", "**Claim:** Edited claim", 1), tasks)
+    with pytest.raises(ValueError, match="no answer"):
+        read_markdown_sheet(good.replace("- [x] **PARTIAL**", "- [ ] **PARTIAL**", 1), tasks)
+    with pytest.raises(ValueError, match="two answers"):
+        read_markdown_sheet(good.replace("- [ ] **SUPPORTED**", "- [x] **SUPPORTED**", 1), tasks)
+    with pytest.raises(ValueError, match="Annotator"):
+        read_markdown_sheet(render_markdown(tasks), tasks)
+
+
+def test_reworded_prompt_heading_is_reported_by_file_line():
+    tasks, _ = build_tasks(corpus(1))
+    sheet = filled_sheet(tasks).replace("Does the highlighted text", "Does the  ed text", 1)
+    _, reworded = read_markdown_sheet(sheet, tasks)
+    assert [sheet.split("\n")[n - 1] for n in reworded] == ["**Does the  ed text support the claim?**"]

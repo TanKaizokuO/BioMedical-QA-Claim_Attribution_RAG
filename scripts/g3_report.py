@@ -40,6 +40,7 @@ from biomedqa.scoring.calibration import (  # noqa: E402
     G3_COST_RATIO_MIN,
     gate_g3,
     join_scores_and_labels,
+    span_labels,
 )
 from biomedqa.scoring.cost import _get_val, overhead_ratio  # noqa: E402
 
@@ -107,10 +108,7 @@ def score_records(
                 else:
                     n_missing_scores += 1
 
-                matching_labels = [
-                    h for h in c.human_labels if h.citation_index == cit_idx or (h.citation_index is None and cit_idx == 0)
-                ]
-                if not matching_labels:
+                if not span_labels(c, cit_idx):
                     n_missing_annotations += 1
     n_extra_citations = n_citations - (n_scored + n_missing_scores)
     scores: list[float] = []
@@ -118,6 +116,7 @@ def score_records(
     clusters: list[str] = []
     n_no_majority = 0
     no_majority_rate = 0.0
+    join_error: str | None = None
 
     if n_missing_annotations == 0 and n_scored > 0 and (n_scored + n_missing_scores) > 0:
         try:
@@ -129,10 +128,12 @@ def score_records(
             scores = [r.score for r in joined]
             labels = [r.is_supporting for r in joined]
             clusters = [r.question_id for r in joined]
-        except ValueError:
-            pass
+        except ValueError as err:
+            join_error = str(err)
+            print(f"Error joining scores and labels: {err}", file=sys.stderr)
 
     diagnostics = {
+        "join_error": join_error,
         "n_records": n_records,
         "n_claims": n_claims,
         "n_citations": n_citations,
@@ -413,7 +414,7 @@ def main() -> int:
             print("Error: --keyfile is required when --annotations is specified", file=sys.stderr)
             return 1
         try:
-            ingest_annotations(
+            ingested = ingest_annotations(
                 label_files=args.annotations,
                 keyfile=args.keyfile,
                 records=records,
@@ -421,6 +422,12 @@ def main() -> int:
         except Exception as err:
             print(f"Error loading annotations from {args.annotations}: {err}", file=sys.stderr)
             return 1
+        # The gold set is a prefix of the shared question order (ADR-0016 §2), so an unlabelled
+        # question is outside the population. A missing label inside a labelled question still fails.
+        labelled = {row["query_id"] for row in ingested}
+        n_before = len(records)
+        records = [r for r in records if r.query_id in labelled]
+        print(f"Gold questions: {len(labelled)} | Records outside the gold set: {n_before - len(records)}")
 
     verifier_name = detect_verifier_name(records, args.verifier)
     scores, labels, clusters, diagnostics = score_records(

@@ -105,8 +105,8 @@ This document lists the upcoming targets for the project. The project uses evide
 **Target Date:** September 20, 2026 — **late 5 days on September 25, 2026**  
 **Context:** Gate G3 requires a verifier AUROC of $\ge 0.75$ for unsupported claim detection, at a cost $10\times$ lower than the Opus 5 judge baseline. **Status: machinery ready, evidence pending.** Machinery (`gate_g3`, `join_scores_and_labels`, annotation ingest, `scripts/g3_report.py`) is implemented and exercised end-to-end; evaluation run on real MiniCheck scores gives verdict `passes: false` blocked on: (a) human labels (annotation opens 2026-09-07), (b) judge cost evidence, (c) verifier pricing pending wall_s timing + cited GPU-hour rate. Judge sweep estimate ($1.02–$1.21 floor/ceiling, `docs/harvest/runbooks/judge_cost_estimate.json`) is an estimate, not measured cost. Canonical runbook pointer: `docs/harvest/runbooks/g3_runbook.md`.
 
-* **Select Claim Set:** You must select the labeled claim set that gives the AUROC reading. *(Planned: the 50-question triple-labeled common prefix, $511$ claims. See goal 10).*
-* **Measure Verifier AUROC:** You must measure the MiniCheck ($\phi$) and AlignScore AUROC on that set.
+* ~~**Select Claim Set:** You must select the labeled claim set that gives the AUROC reading.~~ *(Completed Jan 2, 2027 — the $50$ gold questions, $526$ claims, $637$ claim-span pairs).*
+* **Measure Verifier AUROC:** You must measure the MiniCheck ($\phi$) and AlignScore AUROC on that set. *(MiniCheck: $0.882$ $[0.850, 0.913]$ on Jan 2, 2027, `docs/harvest/g3_verdict.json`. AlignScore is open).*
 * **Measure Verifier Cost:** You must measure the cost per claim of each verifier against the Opus 5 judge baseline.
 * **Record the Timing Host:** You must record the box that gives the verifier timing. Two A4000 boxes are available and they have the same GPU model on different substrates. You must not compare a time from one box with a time from the other box (ADR-0022 §3).
 
@@ -120,8 +120,9 @@ This document lists the upcoming targets for the project. The project uses evide
 * ~~**Build Annotation Batch:** You must build the annotation batch from the frozen decomposer output.~~ *(Completed Aug 23, 2026 — `scripts/build_annotation_ui.py --records docs/harvest/generate_fp05_n100_guided_v4.records.jsonl`. The batch holds $100$ questions, $1009$ claims, and $1257$ span labels for each annotator. The order hash `42a52170009b` is the same in all three forms (ADR-0016 §2). The three forms show no system, model, or run identity (ADR-0016 §4). `annotation/keyfile.jsonl` holds the $1009$ de-blinding rows and stays with the maintainer, because `.gitignore` excludes `annotation/`. Do not rebuild the forms after an annotator starts: a new order makes ADR-0016 §2 invalid and clears the saved progress).*
 * **Restart (Dec 27, 2026):** The maintainer discarded the first annotation pass. No export was collected. All three annotators start again on one shared form (ADR-0023). The items below that name question $40$ apply to the discarded pass.
 * ~~**Build the Shared Form:** You must build one form for all three annotators and a Markdown copy of its content.~~ *(Completed Dec 27, 2026 — `annotation/annotate.html` and `annotation/annotation_sheet.md`, $50$ questions, $526$ claims, order hash `7d4481042b70`).*
-* **Complete the New Pass:** All three annotators must stop at the same question. The minimum is question $25$ ($270$ claims). Download `labels_all.jsonl` after each session.
-* **Compute Agreement Early:** Compute Krippendorff's $\alpha$ on the binary collapse when all three annotators complete question $10$.
+* ~~**Complete the New Pass:** All three annotators must stop at the same question.~~ *(Completed Jan 2, 2027 — all three sheets are complete to question $50$. `scripts/import_annotation_sheets.py` wrote `docs/harvest/annotation/`).*
+* ~~**Compute Agreement:** Compute Krippendorff's $\alpha$ on the binary collapse.~~ *(Completed Jan 2, 2027 — $\alpha = 0.859$ $[0.818, 0.898]$. Gate G4 passes. `docs/harvest/g4_verdict.json`).*
+* **Add the September Export:** You must export the labels from the September form, if the browser still has them. They are the only per-question time evidence (ADR-0023, amendment 1).
 * ~~**Start Gold Annotation:** You must start the three non-expert annotators on the full gold set.~~ *(Started — the annotators are at question $40$ of the shared order on Sep 25, 2026, maintainer report. No export is in the repo yet).*
 * **Stop At Question 50:** The annotators stop at question $50$, not $100$, because of unforeseen circumstances. The $50$-question common prefix holds $511$ claims ($193$ joint, $318$ post-hoc), so the $\ge 250$ claim bar is met. ADR-0016 §2 permits this stop: a common prefix of the shared order is an unbiased random subsample. You must make sure that all three annotators stop at the same question and that no question is half-labeled.
 * **Collect Annotator Exports:** You must collect the three exports at question $40$, and again at question $50$.
@@ -173,12 +174,12 @@ This document lists the upcoming targets for the project. The project uses evide
 1. ~~**Goal 4:** Fix the joint arm's malformed-JSON call failures so the valid claim parse rate reaches $\ge 95\%$.~~ *(Completed Aug 20, 2026 — $97/100$ on `generate_fp05_n100_guided_v4`).*
 2. ~~**Goal 11:** Run the W9 stratified check on the Gate G2 run of record and discharge it.~~ *(Completed Aug 23, 2026 — FAIL at $+30.8\%$, disclosed, and discharged by length standardisation).*
 3. ~~**Goal 8:** Sign off Gate G2 once the citation-F1 contrast and the parse-rate bar both pass on the same run.~~ *(Completed Aug 23, 2026 on `generate_fp05_n100_guided_v4`, two weeks before the Sep 6 date).*
-4. **Goal 10:** Annotate human gold set for Gate G4. *(Restarted Dec 27, 2026 at question $1$ of $50$. This blocks goal 9).*
-5. **Goal 9:** Prepare cheap verifier AUROC benchmark for Gate G3. *(Machinery ready, evidence pending. Late 5 days).*
+4. ~~**Goal 10:** Annotate human gold set for Gate G4.~~ *(Completed Jan 2, 2027 — $526$ claims, $\alpha = 0.859$).*
+5. **Goal 9:** Prepare cheap verifier AUROC benchmark for Gate G3. *(MiniCheck AUROC $0.882$ meets the bar. The cost ratio is missing. Late).*
 6. **Goal 12:** Prepare the second A4000 box before the Gate G3 timing run.
 7. **Goal 13:** Submit to EACL 2027 SRW (archival) by December 15, 2026. The test-split runs are the largest open item.
 
-Goals 1 to 8 and goal 11 are complete. Goal 9 (Gate G3, Sep 20: machinery ready, evidence pending), goal 10 (Gate G4, Sep 27), and goal 12 (second box preparation) are open. Gate G2 closed two weeks early, so that time is now available to them.
+Goals 1 to 8, goal 10 and goal 11 are complete. Goal 9 (Gate G3, Sep 20: AUROC met, cost evidence pending) and goal 12 (second box preparation) are open. Gate G2 closed two weeks early, so that time is now available to them.
 
 One rule carries forward. Do not edit any arm's prompt to move a granularity number. ADR-0009 §4
 permits that lever only on the post-hoc template, and §6's blind lifted on Aug 14, so no legitimate

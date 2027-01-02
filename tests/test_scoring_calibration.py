@@ -568,6 +568,17 @@ def test_join_scores_and_labels_multi_citation_claim():
     assert joined1[0].score == 0.6
     assert joined1[0].is_supporting is False
 
+
+def test_join_ignores_the_union_judgement_when_span_labels_exist():
+    """The form exports both; the union is not a second rating of span 0."""
+    r = _make_record("q1", "c1", 0.8, SupportLabel.NOT_SUPPORTED, annotator_id="a1", citation_index=0)
+    r.claims[0].human_labels.append(
+        HumanLabel("a1", SupportLabel.SUPPORTED, True, citation_index=None)
+    )
+    joined = join_scores_and_labels([r])
+    assert [(j.citation_index, j.is_supporting) for j in joined] == [(0, False)]
+
+
 def test_join_scores_and_labels_rejects_duplicate_annotator_labels():
     r = _make_record("q1", "c1", 0.8, SupportLabel.SUPPORTED, annotator_id="a1")
     r.claims[0].human_labels.append(

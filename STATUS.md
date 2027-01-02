@@ -1,8 +1,10 @@
 # Project status — 2026-09-25
 
-> **Update 2026-12-27:** the annotation pass described below is discarded. All three annotators start
-> again at question 1 on one shared form, `annotation/annotate.html` (50 questions, 526 claims,
-> ADR-0023). Open items 1 and 2 in §3 apply to the discarded pass.
+> **Update 2027-01-02:** the gold labels are in the repo (`docs/harvest/annotation/`, 50 questions, 526
+> claims, three annotators). **Gate G4 passes:** α 0.859 [0.818, 0.898]. **Gate G3:** AUROC 0.882
+> [0.850, 0.913] meets its bar, and the cost ratio is still missing, so the gate stays open.
+> ADR-0023, amendment 1, records where the labels came from. It replaces the annotation text and open
+> items 1 and 2 below.
 
 Current state of the experiment: what is signed off, what is frozen, and what is still open.
 This file is regenerated wholesale rather than appended to, so a stale line never survives here.
