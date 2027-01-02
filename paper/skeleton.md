@@ -129,7 +129,8 @@ generator, a ≤3-citation cap, and a matched prompt-iteration budget (reported)
 > paper's central contrast — if the margin is absent, investigate before proceeding.
 >
 > **Human labels (2027-01-02):** on the 50 gold questions the gap is +0.057 [−0.008, +0.122] and includes
-> zero. This must appear beside the MiniCheck-φ result. Values for Tables 2, 3 and 5:
+> zero. With Opus 5.6 as φ on all 99 questions it is **+0.074 [+0.029, +0.122]** (plan fixed first,
+> `docs/harvest/c2_judge_opus56.md`). Report both; MiniCheck at 0.5 inflates the gap (+0.140). Values for Tables 2, 3 and 5:
 > `docs/harvest/gold_tables.md`.
 >
 > **Granularity parity diagnostic and transmission result (ADR-0009):** Granularity parity is recorded

@@ -4,27 +4,33 @@ A biomedical question-answering system that answers as a set of atomic, decontex
 each attributed to the retrieved passage(s) that support it, with a lightweight faithfulness
 verifier. Evaluation leads on attribution quality and faithfulness; accuracy is secondary.
 
-## The result so far (dev split, automatic judge)
+## The result so far (dev split)
 
 **Joint per-claim grounding — generating claims and their citations in one call — beats post-hoc
-attribution on citation F1 by +0.140, 95% CI [+0.075, +0.207].** The interval excludes zero on a
-query-clustered paired bootstrap (99 queries, 10,000 draws, seed 0).
+attribution on citation F1 by +0.074, 95% CI [+0.029, +0.122].** The interval excludes zero on a
+query-clustered paired bootstrap (99 queries, 10,000 draws).
 
-| citation metric (φ = MiniCheck-Flan-T5-Large, τ = 0.5) | joint | post-hoc |
+| citation metric (φ = Claude Opus 5.6, cutoff 0.15) | joint | post-hoc |
 |---|---|---|
-| precision | 0.956 | 0.955 |
-| recall | **0.510** | 0.362 |
-| **F1** | **0.665** | 0.525 |
+| precision | 0.919 | 0.940 |
+| recall | **0.776** | 0.648 |
+| **F1** | **0.841** | 0.767 |
 
-**Human labels give a smaller gap that is not yet conclusive.** On the 50 of these questions that three
-annotators labelled, joint F1 is 0.833 and post-hoc 0.776: +0.057, 95% CI [−0.008, +0.122], which
-includes zero. MiniCheck gives +0.145 on the same 50, so its errors, not the sample, inflate the
-automatic gap. Details: [`docs/harvest/gold_tables.md`](docs/harvest/gold_tables.md).
+How much each scorer can be trusted was checked against three human annotators on 50 of the questions:
 
-Precision is a tie; the entire contrast is recall. That is the shape the hypothesis predicts —
+| scorer | questions | joint − post-hoc F1 |
+|---|---|---|
+| human annotators | 50 | +0.057 [−0.008, +0.122], includes zero |
+| Opus 5.6, plan fixed before the run | 99 | **+0.074 [+0.029, +0.122]** |
+| MiniCheck at 0.5, the earlier headline | 99 | +0.140 [+0.075, +0.207], **inflated by the verifier** |
+
+Details: [`c2_judge_opus56.md`](docs/harvest/c2_judge_opus56.md) and
+[`gold_tables.md`](docs/harvest/gold_tables.md).
+
+Precision is close to a tie; the entire contrast is recall. That is the shape the hypothesis predicts —
 joint grounding changes *whether a claim ends up supported by what was cited*, not whether the
 citations it emits are relevant. The gap is not an artifact of joint emitting shorter claims:
-standardizing on claim length **widens** it to +0.150 [+0.079, +0.224].
+standardizing on claim length **widens** the MiniCheck gap to +0.150 [+0.079, +0.224].
 
 Measured on the 100 PubMedQA dev questions, which were also used to develop the prompts, against a
 ~2M-abstract PubMed distractor pool, with both arms under identical guided decoding and no
@@ -33,7 +39,8 @@ granularity target in either prompt (run `generate_fp05_n100_guided_v4`, git `05
 
 **How to read this number.** It is a development result, not a final one.
 
-- **It is the largest gap of the nine dev runs scored with MiniCheck.** The other eight range from
+- **This run has the largest gap of the nine dev runs scored with MiniCheck** (+0.140), and only this run
+  was scored again with Opus 5.6. The other eight range from
   +0.009 to +0.111, and four of those eight intervals include zero.
 - **Three runs came before it**, with earlier prompt or decoding settings: +0.011, +0.009 and
   +0.108. In the first two, the joint arm did not yet have guided decoding.
@@ -373,7 +380,8 @@ the reference for that measurement.
 | G4 gate (inter-annotator agreement) | Passed: Krippendorff's α 0.859 |
 
 Dev-split citation F1 (MiniCheck φ): joint 0.665, post-hoc 0.525, gap +0.140 [0.075, 0.207].
-With human labels on 50 of those questions the gap is +0.057 [−0.008, +0.122], which includes zero; the
+MiniCheck inflates this gap: Opus 5.6 as φ gives +0.074 [+0.029, +0.122] on the same questions, and human
+labels on 50 of them give +0.057 [−0.008, +0.122]. The
 paper's claim rests on the test split with human labels.
 
 ## License

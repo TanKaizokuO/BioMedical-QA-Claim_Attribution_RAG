@@ -734,7 +734,8 @@ BioNLP 2027. The 2027 journal extension must add substantial new material (C7, C
 **What decides acceptance:** every committed number is on the 100-question dev split, where the
 prompts were iterated. The Phase 5 test-split runs (≥3 seeds) and a human-label re-score of the C2
 contrast on the annotated dev questions must land before writing Results. *(The re-score landed
-2027-01-02: +0.057 [−0.008, +0.122] on 50 questions — same direction, not conclusive.
+2027-01-02: +0.057 [−0.008, +0.122] on 50 questions — same direction, not conclusive. Opus 5.6 as φ on
+all 99: +0.074 [+0.029, +0.122], `docs/harvest/c2_judge_opus56.md`.
 `docs/harvest/gold_tables.md`.)*
 
 ---
