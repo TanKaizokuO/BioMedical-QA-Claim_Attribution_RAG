@@ -18,7 +18,8 @@ query-clustered paired bootstrap (99 queries, 10,000 draws, seed 0).
 
 **Human labels give a smaller gap that is not yet conclusive.** On the 50 of these questions that three
 annotators labelled, joint F1 is 0.833 and post-hoc 0.776: +0.057, 95% CI [−0.008, +0.122], which
-includes zero. Details: [`docs/harvest/gold_tables.md`](docs/harvest/gold_tables.md).
+includes zero. MiniCheck gives +0.145 on the same 50, so its errors, not the sample, inflate the
+automatic gap. Details: [`docs/harvest/gold_tables.md`](docs/harvest/gold_tables.md).
 
 Precision is a tie; the entire contrast is recall. That is the shape the hypothesis predicts —
 joint grounding changes *whether a claim ends up supported by what was cited*, not whether the

@@ -21,6 +21,7 @@ evidence, and the run of record moves back to `v4`, which clears both real G2 cr
 parse rate **97/100** and citation-F1 delta **+0.1403 [+0.0751, +0.2066]**, excluding zero.
 **With human labels (50 gold questions, 2027-01-02) the delta is +0.057 [−0.008, +0.122], which
 includes zero** — `docs/harvest/gold_tables.md`. C2 is not established by the gold set alone.
+MiniCheck at 0.5 gives +0.145 on the same questions: it inflates the gap by +0.088 [+0.024, +0.146].
 
 Tests: `uv run python -m pytest tests/ -q` → **571 passed, 1 skipped** in ~28 s (2026-09-25). `pyproject.toml`'s
 `pythonpath` is `["src", "scripts"]`. **Use `python -m pytest`** — bare `uv run pytest` fails with

@@ -27,8 +27,25 @@ alone does not establish C2.
   extreme assumptions give the same table, so this gap in the form has no effect.
 - A separate script that reads the label files directly gives the same point values.
 
-**Open:** MiniCheck as φ on these same 50 questions. It separates the effect of the question sample
-from the effect of MiniCheck's errors.
+### MiniCheck inflates the gap
+
+MiniCheck as φ on the **same 50 questions**, so the question sample is not a factor:
+
+| MiniCheck cutoff | Joint F1 | Post-hoc F1 | Gap | Gap minus the human gap (paired) |
+|---|---|---|---|---|
+| 0.5 (default, used for G2) | 0.688 | 0.543 | +0.145 [+0.064, +0.227] | **+0.088 [+0.024, +0.146]** |
+| 0.25 | 0.728 | 0.588 | +0.140 [+0.059, +0.224] | +0.083 [+0.021, +0.141] |
+| 0.1 | 0.777 | 0.669 | +0.109 [+0.034, +0.185] | +0.052 [+0.001, +0.101] |
+| 0.05 | 0.825 | 0.753 | +0.072 [+0.008, +0.135] | +0.015 [−0.036, +0.065] |
+
+- The 50 questions are typical: MiniCheck gives +0.145 here and +0.140 on the 99.
+- At its default cutoff MiniCheck rejects more of post-hoc's good claims than of joint's, and that makes
+  the gap about 2.5 times the human one. **The +0.140 headline is biased upward by the verifier.**
+- Near the cutoff that best fits the human labels (0.04 to 0.07, Table 3) the bias is not detectable.
+  That cutoff was fitted on these labels, so a result at 0.05 on these questions is not independent
+  evidence for C2. Used on other questions, such as the test split, it would be.
+- The 157 pairs on concatenated spans were scored on a CPU. 24 cached pairs scored again there agree to
+  within 3e-7.
 
 ## Table 3 — verifier quality (637 pairs)
 

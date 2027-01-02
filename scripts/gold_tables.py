@@ -38,7 +38,9 @@ from biomedqa.verify import MINICHECK_DEFAULT_THRESHOLD, phi_from_scores  # noqa
 
 MINICHECK = "lytang/MiniCheck-Flan-T5-Large"
 ARMS = (System.JOINT, System.POST_HOC)
-#: Spans with a cached GPU score that are scored again here, to show that this machine agrees.
+#: MiniCheck cutoffs for the gap-against-humans read: its default, and points down to the tuned range.
+SWEEP = (0.05, 0.1, 0.25, 0.5, 0.75)
+#: Spans with a cached score that are scored again here, to show that this machine agrees.
 N_PARITY = 24
 
 
@@ -50,6 +52,18 @@ def contrast(rows: dict[System, dict[str, dict]], n_boot: int) -> dict:
     out = {a.value: {**pooled_citation_f1(rows[a].values()), "f1_ci": boot(lambda d, a=a: f1(a, d))} for a in ARMS}
     out["joint_minus_post_hoc"] = boot(lambda d: f1(System.JOINT, d) - f1(System.POST_HOC, d))
     return out
+
+
+def excess_gap(model: dict, human: dict, n_boot: int) -> dict:
+    """The F1 gap under a model φ, and how far it exceeds the gap under human φ, paired by question."""
+    qids = sorted(human[System.JOINT])
+
+    def gap(rows, drawn) -> float:
+        joint, post_hoc = (pooled_citation_f1(rows[a][q] for q in drawn)["f1"] for a in ARMS)
+        return joint - post_hoc
+
+    return {"gap": bootstrap_ci(qids, lambda d: gap(model, d), clusters=qids, n_boot=n_boot),
+            "minus_human_gap": bootstrap_ci(qids, lambda d: gap(model, d) - gap(human, d), clusters=qids, n_boot=n_boot)}
 
 
 def prf(pairs) -> dict[str, float]:
@@ -154,7 +168,7 @@ def main() -> int:
                     row = {"premise": p[0], "hypothesis": p[1], "score": got[p], "parity_check": parity,
                            **({"cached_score": scores[p]} if parity else {})}
                     fh.write(json.dumps(row, ensure_ascii=False) + "\n")
-        print("largest difference from the cached GPU score:", max(abs(got[p] - scores[p]) for p in check))
+        print("largest difference from the cached score:", max(abs(got[p] - scores[p]) for p in check))
         scores.update({p: got[p] for p in missing})
         missing = []
 
@@ -167,6 +181,9 @@ def main() -> int:
         "minicheck_at_0.5": None if missing else contrast(
             rows(lambda r: phi_from_scores(scores, MINICHECK_DEFAULT_THRESHOLD)), args.n_boot),
     }
+    sweep = {} if missing else {
+        str(t): excess_gap(rows(lambda r, t=t: phi_from_scores(scores, t)),
+                           rows(lambda r: human_phi(r, unjudged=False)), min(args.n_boot, 3000)) for t in SWEEP}
     table3 = {name: verifier_row(join_scores_and_labels(records, verifier_name=name), args.n_boot)
               for name in (MINICHECK, f"judge:{model}")}
 
@@ -188,7 +205,7 @@ def main() -> int:
                              clusters=[j.question_id for j in joined], n_boot=1000)
                 if 5 <= sum(labels) <= len(labels) - 5 else None)
 
-    out = {"n_questions": len(gold), "table2": table2, "table3": table3, "table5": table5,
+    out = {"n_questions": len(gold), "table2": table2, "minicheck_gap_by_threshold": sweep, "table3": table3, "table5": table5,
            "minicheck_pairs_missing": len(missing)}
     args.out.write_text(json.dumps(out, indent=2) + "\n", encoding="utf-8")
 
@@ -199,6 +216,8 @@ def main() -> int:
                 v = t[a.value]
                 print(f"T2 {name:40} {a.value:9} P {v['precision']:.3f} R {v['recall']:.3f} F1 {ci(v['f1_ci'])}")
             print(f"T2 {name:40} gap       {ci(t['joint_minus_post_hoc'])}")
+    for t, v in sweep.items():
+        print(f"T2 MiniCheck at {t}: gap {ci(v['gap'])}  minus human gap {ci(v['minus_human_gap'])}")
     for name, v in table3.items():
         print(f"T3 {name}: AUROC {ci(v['auroc'])} ECE {v['ece']:.3f}")
         for k in ("at_0.5", "tuned_leave_one_question_out"):
